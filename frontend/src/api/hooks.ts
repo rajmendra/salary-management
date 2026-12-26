@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, request, withQuery } from './client'
 import type {
-  CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, ImportReport, Option, Outlier,
-  OverdueReview, RaisePreview, ReferenceData, User,
+  BankAccount, BankAccountInput, CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, ImportReport,
+  Option, Outlier, OverdueReview, RaisePreview, ReferenceData, User,
 } from './types'
 
 export function useCurrentUser() {
@@ -128,5 +128,21 @@ export function useUploadEmployees() {
       return request<ImportReport>('POST', '/employee_imports', form)
     },
     onSuccess: (report) => (report.saved ? refresh() : undefined),
+  })
+}
+
+type BankAccounts = { bank_accounts: BankAccount[] }
+
+export const useBankAccounts = (employeeId: number) =>
+  useQuery({
+    queryKey: ['bank-accounts', employeeId],
+    queryFn: async () => (await request<BankAccounts>('GET', `/employees/${employeeId}/bank_accounts`)).bank_accounts,
+  })
+
+export function useAddBankAccount(employeeId: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (bank_account: BankAccountInput) => request<BankAccounts>('POST', `/employees/${employeeId}/bank_accounts`, { bank_account }),
+    onSuccess: ({ bank_accounts }) => client.setQueryData(['bank-accounts', employeeId], bank_accounts),
   })
 }

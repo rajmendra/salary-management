@@ -41,6 +41,10 @@ module SalaryManagement
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
 
+    # Keys for encrypting bank account numbers. Production has no fallback: it must set its own.
+    config.active_record.encryption.primary_key = ENV.fetch("ENCRYPTION_PRIMARY_KEY") { "development-primary-key-0000000" unless Rails.env.production? }
+    config.active_record.encryption.key_derivation_salt = ENV.fetch("ENCRYPTION_SALT") { "development-salt-00000000000000" unless Rails.env.production? }
+
     # API-only apps drop cookies by default; login uses a signed HttpOnly cookie.
     config.middleware.use ActionDispatch::Cookies
   end

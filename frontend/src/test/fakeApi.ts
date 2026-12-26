@@ -28,6 +28,7 @@ const DEFAULTS: Record<string, Handler> = {
   'GET /reference_data': () => ({ body: REFERENCE }),
   'GET /employees': () => ({ body: { employees: [EMPLOYEE], meta: { total: 1, page: 1, per_page: 25 } } }),
   'GET /employees/7': () => ({ body: { employee: EMPLOYEE } }),
+  'GET /employees/7/bank_accounts': () => ({ body: { bank_accounts: [] } }),
 }
 
 // Replaces the network. Returns the list of requests made, so tests can check what was sent.

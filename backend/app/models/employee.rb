@@ -10,6 +10,7 @@ class Employee < ApplicationRecord
   belongs_to :department
   belongs_to :job_title
   has_many :salary_changes, -> { order(created_at: :desc, id: :desc) }, dependent: :delete_all
+  has_many :bank_accounts, -> { order(id: :desc) }, dependent: :delete_all
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :full_name, with: ->(name) { name.squish }

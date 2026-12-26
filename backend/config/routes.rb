@@ -7,6 +7,7 @@ Rails.application.routes.draw do
       resource :reference_data, only: :show, controller: "reference_data"
       resources :employees, only: %i[ index show create update destroy ] do
         get :export, on: :collection
+        resources :bank_accounts, only: %i[ index create ]
       end
       resources :employee_imports, only: :create
 

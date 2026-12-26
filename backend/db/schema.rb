@@ -10,10 +10,25 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_121450) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_122401) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
+
+  create_table "bank_accounts", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.bigint "added_by_id"
+    t.string "holder_name", null: false
+    t.string "bank_name", null: false
+    t.string "bank_code", null: false
+    t.text "account_number", null: false, comment: "Encrypted"
+    t.string "last_four", limit: 4, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.index ["added_by_id"], name: "index_bank_accounts_on_added_by_id"
+    t.index ["employee_id"], name: "index_bank_accounts_on_employee_id"
+    t.index ["employee_id"], name: "index_one_active_bank_account_per_employee", unique: true, where: "active"
+  end
 
   create_table "countries", force: :cascade do |t|
     t.string "name", null: false
@@ -88,6 +103,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_121450) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "bank_accounts", "employees", on_delete: :cascade
+  add_foreign_key "bank_accounts", "users", column: "added_by_id", on_delete: :nullify
   add_foreign_key "employees", "countries"
   add_foreign_key "employees", "departments"
   add_foreign_key "employees", "job_titles"

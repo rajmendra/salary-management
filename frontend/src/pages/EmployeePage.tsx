@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router'
 import { useDeleteEmployee, useEmployee } from '../api/hooks'
+import { BankAccounts } from '../components/BankAccounts'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmployeeForm } from '../components/EmployeeForm'
 import { ErrorMessage, Loading } from '../components/Feedback'
@@ -56,7 +57,10 @@ export function EmployeePage() {
         ))}
       </Paper>
 
-      <Box sx={{ mt: 2 }}><SalaryHistory changes={employee.salary_changes} /></Box>
+      <Box sx={{ display: 'grid', gap: 2, mt: 2 }}>
+        <SalaryHistory changes={employee.salary_changes} />
+        <BankAccounts employee={employee} />
+      </Box>
 
       {dialog === 'edit' && <EmployeeForm employee={employee} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (

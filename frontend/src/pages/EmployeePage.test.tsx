@@ -56,3 +56,20 @@ test('asks for a reason only when the salary changes, and sends it', async () =>
 
   await waitFor(() => expect(api.sent('PATCH /employees/7')[0].body).toMatchObject({ employee: { salary: '1300000' }, salary_change_reason: 'Yearly review' }))
 })
+
+test('adds a bank account and shows only its last four digits', async () => {
+  const account = { id: 1, holder_name: 'Asha Rao', bank_name: 'Example Bank', bank_code: 'EXMP0001234', last_four: '4821', active: true, created_at: '2026-01-05T10:00:00Z', added_by: 'Demo HR' }
+  const api = fakeApi({ 'POST /employees/7/bank_accounts': () => ({ status: 201, body: { bank_accounts: [account] } }) })
+  const user = renderApp('/employees/7')
+
+  await user.click(await screen.findByRole('button', { name: 'Add bank account' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.type(within(dialog).getByLabelText(/Bank name/), 'Example Bank')
+  await user.type(within(dialog).getByLabelText(/Bank code/), 'EXMP0001234')
+  await user.type(within(dialog).getByLabelText(/Account number/), '123456784821')
+  await user.click(within(dialog).getByRole('button', { name: 'Save account' }))
+
+  expect(await screen.findByText('•••• 4821')).toBeInTheDocument()
+  expect(api.sent('POST /employees/7/bank_accounts')[0].body).toMatchObject({ bank_account: { holder_name: 'Asha Rao', account_number: '123456784821' } })
+  await waitFor(() => expect(document.body).not.toHaveTextContent('12345678'))
+})

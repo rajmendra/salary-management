@@ -106,3 +106,16 @@ export type ImportReport = {
   error_count: number
   errors: { row: number | null; message: string }[]
 }
+
+export type BankAccount = {
+  id: number
+  holder_name: string
+  bank_name: string
+  bank_code: string
+  last_four: string
+  active: boolean
+  created_at: string
+  added_by: string | null
+}
+
+export type BankAccountInput = { holder_name: string; bank_name: string; bank_code: string; account_number: string }
