@@ -37,3 +37,7 @@ plugin :tmp_restart
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# One process with threads. Some hosts ask for a separate worker by default, which only adds
+# memory on a small server. Raise this when there are more CPU cores to use.
+workers ENV.fetch("PUMA_WORKERS", 0)
