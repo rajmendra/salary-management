@@ -28,6 +28,7 @@ A minimal yet usable salary management tool for the HR manager of an organizatio
 | Login | Must |
 | Salary history with reason and author | Should |
 | Excel/CSV add and update, export, bulk percentage raises | Should |
+| Audit log of every HR action | Extra |
 | Encrypted employee bank accounts | Extra |
 
 Work runs in priority order. If time runs short, extras are cut first.
@@ -62,6 +63,12 @@ Work runs in priority order. If time runs short, extras are cut first.
 
 ## Insights across all countries
 The insights page opens on every country side by side. People are counted across countries, but pay is never totalled, because that would add up different currencies. A single total would need exchange rates with a date and a source, which is a possible next step.
+
+## Audit log
+- **Recorded:** logging in and out, failed logins on real accounts, adding, editing and deleting employees, group raises, uploads, exports and bank account changes.
+- **Not recorded:** viewing pages and previews, which change nothing.
+- **Group actions are one entry.** The pay history holds each person's change. For uploads, other changed fields are counted but not listed for each person.
+- **Growth:** entries would be split by month and kept for a set period.
 
 ## Assumptions
 - Salary is annual and before tax, in the country's currency.

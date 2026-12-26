@@ -74,6 +74,14 @@ This is the working conversation between the developer and an AI assistant (Clau
 
 **Claude:** The page now opens with every country side by side. People are added up across countries, but pay stays in each currency, because a combined total would be meaningless without exchange rates.
 
+**Developer:** Why will 9,599 people get the raise and not everyone? The change should also show on the screen immediately.
+
+**Claude:** The rest are inactive, so they are left out on purpose. The preview now says how many. New pay shows as soon as a raise is approved, and a test checks it.
+
+**Developer:** Add an audit log that records every action taken by any HR user.
+
+**Claude:** Each entry holds who, what, when and from which address, and it is saved together with the change. Bank account numbers and mistyped logins are never written to it.
+
 # Decisions so far
 
 | Topic | Claude suggested | Developer decided |
@@ -86,3 +94,4 @@ This is the working conversation between the developer and an AI assistant (Clau
 | Hosting | Render, Railway or Fly.io | Render |
 | Sample upload file | Not in the plan | Add it |
 | Insights for all countries | One country at a time | Add all countries |
+| Audit log | Salary history only | Add it for every action |
