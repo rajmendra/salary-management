@@ -91,6 +91,13 @@ class AuditLogTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "records the visitor's own address, not the proxy's, and ignores a made-up one" do
+    [ "49.36.1.2, 162.158.142.63, 10.0.0.1", "1.1.1.1, 49.36.1.2, 162.158.142.63" ].each do |forwarded|
+      api :get, "/api/v1/employees/export", headers: { "X-Forwarded-For" => forwarded }
+      assert_equal "49.36.1.2", AuditEvent.last.ip_address
+    end
+  end
+
   test "needs a login" do
     api :delete, "/api/v1/session"
     api :get, "/api/v1/audit_events"

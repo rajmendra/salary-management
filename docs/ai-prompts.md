@@ -82,6 +82,8 @@ This is the working conversation between the developer and an AI assistant (Clau
 
 **Claude:** Each entry holds who, what, when and from which address, and it is saved together with the change. Bank account numbers and mistyped logins are never written to it.
 
+**Claude:** After deploying, the server logs showed the hosting network's address for every visitor, so the address column was wrong. I fixed it and added a test.
+
 # Decisions so far
 
 | Topic | Claude suggested | Developer decided |
