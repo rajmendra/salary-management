@@ -15,4 +15,8 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # Every other page address belongs to the React app, which does its own routing.
+  get "*path", to: "ui#show", constraints: ->(request) { request.format.html? && !request.path.start_with?("/api/") }
+  root "ui#show"
 end
