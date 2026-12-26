@@ -1,7 +1,5 @@
 # Architecture
 
-**Status:** planned design, written before any code.
-
 ## System
 
 ```mermaid
@@ -17,6 +15,8 @@ flowchart LR
 - **Controllers** check the session and input, then call a service or query.
 - **Services** hold rules that write data, each in one transaction.
 - **Queries** hold the insight calculations, run in SQL.
+
+The React app is built once and served by Rails, so the UI and API share one address and one deployment.
 
 ## Data model: 8 tables
 
@@ -34,6 +34,7 @@ erDiagram
 ## Rules enforced by the database
 - Employee code and email are unique.
 - Salary is greater than zero.
+- Status is active or inactive.
 - One active bank account per employee.
 
 ## Main indexes
@@ -42,7 +43,8 @@ erDiagram
 - Trigram on full name: search
 
 ## Security
-- Passwords hashed with bcrypt; HttpOnly, Secure cookie; CSRF protection; limited login attempts.
+- Passwords hashed with bcrypt; HttpOnly, Secure cookie; limited login attempts.
+- Every change needs a custom header that other sites cannot send, which blocks forged requests.
 - Bank account numbers encrypted, kept out of logs, and shown only as the last 4 digits.
 - Secrets come from environment variables and are never committed.
 
@@ -51,9 +53,9 @@ erDiagram
 | Size | Change |
 |---|---|
 | 10,000 employees (built) | One app, one database, indexed queries |
-| About 1 million | Cursor pagination, cached insights, background imports, more app servers |
+| About 1 million (queries measured) | Cursor pagination, cached insights, background imports, more app servers with a shared store for login limits |
 | Many millions | Read replicas, precomputed insight tables, partitioning |
 
 Payroll is a planned extension. See the future plan in `planning.md`.
 
-Measured timings will be added after the build. None are claimed yet.
+Measured timings at 10,000 and 1 million employees are in [performance.md](performance.md).

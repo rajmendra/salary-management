@@ -1,7 +1,5 @@
 # Planning notes
 
-**Status:** plan written before any code. Changes made during the build will be noted here.
-
 ## Goal
 A minimal yet usable salary management tool for the HR manager of an organization with 10,000 employees.
 
@@ -21,7 +19,7 @@ A minimal yet usable salary management tool for the HR manager of an organizatio
 | Video demo | 3 to 4 minute walkthrough | Must |
 | Meaningful, fast, deterministic unit tests | Tests first for core rules; fixed dates and random seeds; coverage reported in CI | Must |
 | Incremental commits | Small commits, each one working | Must |
-| Planning, diagrams, prompts, trade-offs, performance | The `docs` folder | Must |
+| Planning, diagrams, trade-offs, performance | The `docs` folder | Must |
 
 ## Additions beyond the brief
 
@@ -56,10 +54,17 @@ Work runs in priority order. If time runs short, extras are cut first.
 | Uploads are checked, previewed, then saved whole | A half-saved file is hard to repair | One bad row blocks the file |
 | Payroll moved to the future plan | The brief covers salary data and insights, not paying people | HR still pays salaries in another system |
 
+## What changed during the build
+- Only the parts of Rails the API uses are installed, not mailers, file storage or websockets.
+- Sorting by salary needs a country filter. Ranking rupees against dollars would mislead.
+- A move to a country with another currency counts as a pay change, even if the number stays the same.
+- A group raise stops if the number of people differs from the preview that HR approved.
+
 ## Assumptions
 - Salary is annual and before tax, in the country's currency.
 - Each employee has one country, department and job title.
 - Only active employees count in insights.
+- The two name files were not supplied, so the lists in `backend/db/seed_data` are our own.
 - All data is generated. No real people or bank accounts.
 
 ## Future plan: payroll
