@@ -7,7 +7,12 @@ class Api::V1::SalaryRaisesController < ApplicationController
     return render_error("Please check the highlighted fields.", fields: bulk_raise.errors.to_hash) unless bulk_raise.valid?
     return render json: bulk_raise.preview if params[:expected_headcount].blank?
 
-    render json: { headcount: bulk_raise.apply!(expected_headcount: params[:expected_headcount].to_i) }, status: :created
+    headcount = Employee.transaction do
+      bulk_raise.apply!(expected_headcount: params[:expected_headcount].to_i).tap do |changed|
+        audit(:pay_raised, headcount: changed, percent: bulk_raise.percent, reason: bulk_raise.reason, filters: search.filter_names)
+      end
+    end
+    render json: { headcount: }, status: :created
   rescue BulkRaise::SelectionChanged
     render_error("The list of people has changed since the preview. Nothing was saved. Please preview again.", status: :conflict)
   end

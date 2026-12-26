@@ -1,6 +1,7 @@
 class ApplicationController < ActionController::API
   include ActionController::Cookies
   include Authentication
+  include Auditing
 
   before_action :require_own_client, unless: -> { request.get? || request.head? }
 

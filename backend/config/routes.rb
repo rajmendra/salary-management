@@ -14,6 +14,7 @@ Rails.application.routes.draw do
       end
 
       resources :salary_raises, only: :create
+      resources :audit_events, only: :index
 
       get "insights/countries" => "insights#countries"
       scope "insights", controller: :insights do

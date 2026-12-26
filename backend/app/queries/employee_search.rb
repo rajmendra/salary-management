@@ -47,6 +47,14 @@ class EmployeeSearch
     scope.where("full_name ILIKE :p OR email ILIKE :p OR employee_code ILIKE :p", p: pattern)
   end
 
+  # The filters in words, for the audit log.
+  def filter_names
+    {
+      search: q, country: Country.find_by(id: country_id)&.name, department: Department.find_by(id: department_id)&.name,
+      job_title: JobTitle.find_by(id: job_title_id)&.name, status:
+    }.compact_blank
+  end
+
   private
 
   def sort_join

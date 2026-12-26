@@ -10,18 +10,27 @@ class Api::V1::SessionsController < ApplicationController
 
   def create
     user = User.authenticate_by(email: params[:email].to_s, password: params[:password].to_s)
-    return render_error("Wrong email or password.", status: :unauthorized) unless user
+    return refuse_login unless user
 
     start_session_for(user)
+    audit(:logged_in)
     render_user(user, status: :created)
   end
 
   def destroy
+    audit(:logged_out)
     end_session
     head :no_content
   end
 
   private
+
+  # Only attempts on a real account are recorded. Anything else typed there could be a password.
+  def refuse_login
+    account = User.find_by(email: params[:email].to_s)
+    audit(:login_failed, user: account) if account
+    render_error("Wrong email or password.", status: :unauthorized)
+  end
 
   def render_user(user, status: :ok)
     render json: { user: user.slice(:name, :email) }, status:

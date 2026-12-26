@@ -12,6 +12,7 @@ import type { User } from '../api/types'
 const LINKS = [
   { to: '/employees', name: 'Employees' },
   { to: '/insights', name: 'Insights' },
+  { to: '/audit-log', name: 'Audit log' },
 ]
 
 export function Layout({ user, children }: { user: User; children: ReactNode }) {

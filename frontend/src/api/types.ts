@@ -131,3 +131,38 @@ export type BankAccount = {
 }
 
 export type BankAccountInput = { holder_name: string; bank_name: string; bank_code: string; account_number: string }
+
+export type AuditEvent = {
+  id: number
+  user_name: string
+  action: string
+  employee_id: number | null
+  employee_name: string | null
+  details: AuditDetails
+  ip_address: string | null
+  created_at: string
+}
+
+export type AuditDetails = {
+  changes?: Record<string, [string | null, string | null]>
+  filters?: Record<string, string>
+  headcount?: number
+  percent?: string
+  reason?: string
+  file?: string
+  added?: number
+  updated?: number
+  salary_changes?: number
+  bank?: string
+  last_four?: string
+  salary?: string
+  currency?: string
+  code?: string
+}
+
+export type AuditLog = {
+  audit_events: AuditEvent[]
+  meta: { total: number; page: number; per_page: number }
+  users: Option[]
+  actions: string[]
+}

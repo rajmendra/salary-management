@@ -10,10 +10,24 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_122401) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_140530) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
+
+  create_table "audit_events", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "user_name", null: false
+    t.string "action", null: false
+    t.bigint "employee_id"
+    t.string "employee_name"
+    t.jsonb "details", default: {}, null: false
+    t.string "ip_address"
+    t.datetime "created_at", null: false
+    t.index ["action", "id"], name: "index_audit_events_on_action_and_id"
+    t.index ["employee_id", "id"], name: "index_audit_events_on_employee_id_and_id"
+    t.index ["user_id", "id"], name: "index_audit_events_on_user_id_and_id"
+  end
 
   create_table "bank_accounts", force: :cascade do |t|
     t.bigint "employee_id", null: false
@@ -103,6 +117,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_122401) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "audit_events", "users", on_delete: :nullify
   add_foreign_key "bank_accounts", "employees", on_delete: :cascade
   add_foreign_key "bank_accounts", "users", column: "added_by_id", on_delete: :nullify
   add_foreign_key "employees", "countries"

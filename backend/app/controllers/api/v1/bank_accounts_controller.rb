@@ -7,7 +7,10 @@ class Api::V1::BankAccountsController < ApplicationController
 
   # Adds an account and makes it the active one.
   def create
-    BankAccount.replace_for(@employee, account_params, user: current_user)
+    BankAccount.transaction do
+      account = BankAccount.replace_for(@employee, account_params, user: current_user)
+      audit(:bank_account_added, employee: @employee, bank: account.bank_name, last_four: account.last_four)
+    end
     render_accounts(status: :created)
   end
 

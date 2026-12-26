@@ -44,7 +44,8 @@ class Seeder
   def run
     ActiveRecord::Base.transaction do
       # CASCADE also clears the tables that belong to employees, such as their salary history.
-      Employee.connection.execute("TRUNCATE employees RESTART IDENTITY CASCADE")
+      # The audit log goes too, because its entries would point at different people.
+      Employee.connection.execute("TRUNCATE employees, audit_events RESTART IDENTITY CASCADE")
       load_reference_data
       (1..@count).each_slice(BATCH_SIZE) do |ids|
         employees = ids.map { |id| employee_row(id) }

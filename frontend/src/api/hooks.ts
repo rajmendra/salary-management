@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, request, withQuery } from './client'
 import type {
-  BankAccount, BankAccountInput, CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, ImportReport,
+  AuditLog, BankAccount, BankAccountInput, CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, ImportReport,
   Option, Outlier, OverdueReview, Overview, RaisePreview, ReferenceData, User,
 } from './types'
 
@@ -150,3 +150,12 @@ export function useAddBankAccount(employeeId: number) {
     onSuccess: ({ bank_accounts }) => client.setQueryData(['bank-accounts', employeeId], bank_accounts),
   })
 }
+
+export const useAuditLog = (query: { user_id?: string; action_name?: string; page?: number }) =>
+  useQuery({
+    queryKey: ['audit', query],
+    queryFn: () => request<AuditLog>('GET', withQuery('/audit_events', query)),
+    placeholderData: keepPreviousData,
+    // Always load the newest entries when the page opens.
+    staleTime: 0,
+  })

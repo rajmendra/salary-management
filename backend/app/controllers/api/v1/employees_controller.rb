@@ -12,12 +12,13 @@ class Api::V1::EmployeesController < ApplicationController
   end
 
   def export
-    employees = EmployeeSearch.new(search_params).filtered
-    if employees.count > EmployeeSheet::MAX_ROWS
+    search = EmployeeSearch.new(search_params)
+    if search.total > EmployeeSheet::MAX_ROWS
       return render_error("Filter to #{EmployeeSheet::MAX_ROWS} employees or fewer to export them.")
     end
 
-    send_data EmployeeExport.new(employees).to_xlsx, filename: "employees-#{Date.current}.xlsx",
+    audit(:employees_exported, headcount: search.total, filters: search.filter_names)
+    send_data EmployeeExport.new(search.filtered).to_xlsx, filename: "employees-#{Date.current}.xlsx",
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   end
 
@@ -26,17 +27,27 @@ class Api::V1::EmployeesController < ApplicationController
   end
 
   def create
-    @employee = Employee.create!(employee_params)
+    Employee.transaction do
+      @employee = Employee.create!(employee_params)
+      audit(:employee_added, employee: @employee, salary: @employee.salary, currency: @employee.country.currency_code)
+    end
     render_employee(status: :created)
   end
 
   def update
-    EmployeeUpdate.call(@employee, employee_params, user: current_user, reason: params[:salary_change_reason])
+    Employee.transaction do
+      EmployeeUpdate.call(@employee, employee_params, user: current_user, reason: params[:salary_change_reason])
+      changes = AuditEvent.changes_to(@employee)
+      audit(:employee_updated, employee: @employee, changes:) if changes.any?
+    end
     render_employee
   end
 
   def destroy
-    @employee.destroy!
+    Employee.transaction do
+      @employee.destroy!
+      audit(:employee_deleted, employee: @employee, code: @employee.employee_code)
+    end
     head :no_content
   end
 

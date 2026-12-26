@@ -6,10 +6,15 @@ class Api::V1::EmployeeImportsController < ApplicationController
   end
 
   def create
-    import = EmployeeImport.new(params.require(:file), user: current_user)
+    file = params.require(:file)
+    import = EmployeeImport.new(file, user: current_user)
     return render json: import.preview unless params[:save] == "true"
 
-    report = import.save!
+    report = Employee.transaction do
+      import.save!.tap do |result|
+        audit(:employees_uploaded, file: file.original_filename, **result.slice(:added, :updated, :salary_changes)) if result[:saved]
+      end
+    end
     render json: report, status: report[:saved] ? :created : :unprocessable_content
   end
 end

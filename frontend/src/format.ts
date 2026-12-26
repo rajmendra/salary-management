@@ -14,6 +14,11 @@ export function date(value: string): string {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value))
 }
 
+// In the viewer's own time zone.
+export function dateTime(value: string): string {
+  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(value))
+}
+
 // "full_time" -> "Full time"
 export function label(value: string): string {
   const words = value.replaceAll('_', ' ')
