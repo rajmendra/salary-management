@@ -22,6 +22,8 @@ ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT=development:test RUB
 COPY backend/ ./
 COPY --from=gems /app/vendor/bundle ./vendor/bundle
 COPY --from=ui /ui/dist/ ./public/
+# The page itself must not be cached. See UiController.
+RUN mkdir ui && mv public/index.html ui/
 RUN useradd --system --create-home app && mkdir -p tmp/pids log && chown -R app tmp log
 USER app
 EXPOSE 3000

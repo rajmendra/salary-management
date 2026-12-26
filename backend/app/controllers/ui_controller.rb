@@ -2,13 +2,15 @@
 class UiController < ApplicationController
   allow_unauthenticated
 
-  INDEX = Rails.public_path.join("index.html")
+  # Kept outside public/ on purpose. Files there are cached by browsers for a year, which is right
+  # for assets with a new name in each version but would leave people on an old version of the app.
+  class_attribute :page, default: Rails.root.join("ui/index.html")
 
   def show
-    return render plain: "Build the UI first: npm run build in frontend/", status: :not_found unless INDEX.exist?
+    return render plain: "The UI has not been built. In development, run it with: npm run dev in frontend/", status: :not_found unless page.exist?
 
     # The page names the current asset files, so it must never be served from an old cache.
     response.headers["Cache-Control"] = "no-cache"
-    render body: INDEX.read, content_type: "text/html"
+    render body: page.read, content_type: "text/html"
   end
 end

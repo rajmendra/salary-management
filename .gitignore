@@ -11,6 +11,6 @@ backend/tmp/*
 !backend/log/.keep
 !backend/tmp/.keep
 !backend/tmp/pids
-backend/public/index.html
+backend/ui/
 backend/public/favicon.svg
 backend/public/assets/

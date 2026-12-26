@@ -5,5 +5,5 @@ frontend/dist
 backend/log/*
 backend/tmp/*
 backend/public/assets
-backend/public/index.html
+backend/ui
 **/.env*

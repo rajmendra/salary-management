@@ -100,6 +100,10 @@ This is the working conversation between the developer and an AI assistant (Clau
 
 **Claude:** When an employee moved to another country and the amount stayed the same, the log left out the salary, although its currency had changed. It now records it. The form also asks for the amount again when the currency changes, so an old figure cannot be kept by mistake.
 
+**Developer:** Did you remove the audit log?
+
+**Claude:** No, but the server logs showed an old copy of the app in the developer's browser. The home address told browsers to keep the page for a year. Every address now checks for a new version, and CI checks this on each push.
+
 # Decisions so far
 
 | Topic | Claude suggested | Developer decided |
