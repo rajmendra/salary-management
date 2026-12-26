@@ -10,9 +10,13 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 
+require_relative "support/api_helpers"
+require_relative "support/factories"
+
 module ActiveSupport
   class TestCase
     include ActiveSupport::Testing::TimeHelpers
+    include Factories
 
     # Tests share one fixed day, so results never depend on when they run.
     TODAY = Date.new(2026, 1, 15)
@@ -22,8 +26,6 @@ module ActiveSupport
     end
   end
 end
-
-require_relative "support/api_helpers"
 
 class ActionDispatch::IntegrationTest
   include ApiHelpers
