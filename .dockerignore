@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/coverage
+frontend/dist
+backend/log/*
+backend/tmp/*
+backend/public/assets
+backend/public/index.html
+**/.env*

@@ -1,0 +1,27 @@
+# Render reads this file to create the app and its database.
+databases:
+  - name: salary-management-db
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: salary-management
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /up
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: salary-management-db
+          property: connectionString
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: ENCRYPTION_PRIMARY_KEY
+        generateValue: true
+      - key: ENCRYPTION_SALT
+        generateValue: true
+      # A public login to generated data, so it is not a secret.
+      - key: DEMO_PASSWORD
+        value: demo-password-123

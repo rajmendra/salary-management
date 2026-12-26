@@ -1,0 +1,50 @@
+name: CI
+on: [ push, pull_request ]
+permissions: { contents: read }
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: salary, POSTGRES_PASSWORD: salary }
+        ports: [ "5432:5432" ]
+        options: --health-cmd "pg_isready -U salary" --health-interval 2s --health-retries 15
+    env: { RAILS_ENV: test, COVERAGE: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { working-directory: backend, bundler-cache: true }
+      - run: bin/rails db:create db:schema:load
+      - run: bin/rails test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run coverage
+      - run: npm run build
+
+  # Builds the production image, starts it, and logs in to prove it works.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+      - name: Wait for the app
+        run: timeout 120 sh -c 'until curl -fs localhost:3000/up; do sleep 2; done'
+      - name: Log in and count employees
+        run: |
+          curl -fs -c jar -H 'X-Requested-With: XMLHttpRequest' -H 'Content-Type: application/json' -H 'X-Forwarded-Proto: https' \
+            -d '{"email":"hr@example.com","password":"demo-password-123"}' localhost:3000/api/v1/session
+          curl -fs -H "Cookie: $(awk '/session_id/ {print $6"="$7}' jar)" 'localhost:3000/api/v1/employees?per_page=1' | grep '"total":10000'
+          curl -fs -H 'Accept: text/html' localhost:3000/insights | grep '<div id="root">'
+      - if: failure()
+        run: docker compose logs app
