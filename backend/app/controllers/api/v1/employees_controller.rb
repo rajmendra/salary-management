@@ -1,4 +1,5 @@
 class Api::V1::EmployeesController < ApplicationController
+  limit_slow_actions only: :export
   before_action :set_employee, only: %i[ show update destroy ]
 
   def index

@@ -36,9 +36,9 @@ export function fakeApi(handlers: Record<string, Handler> = {}) {
   const routes = { ...DEFAULTS, ...handlers }
   const requests: { route: string; url: URL; body: unknown }[] = []
 
-  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
     const url = new URL(path, 'http://test')
-    const route = `${init.method} ${url.pathname.replace('/api/v1', '')}`
+    const route = `${init.method ?? 'GET'} ${url.pathname.replace('/api/v1', '')}`
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body
     requests.push({ route, url, body })
     const { status = 200, body: reply } = routes[route]?.({ url, body }) ?? { status: 404, body: { error: `No fake for ${route}` } }

@@ -6,8 +6,7 @@ import TablePagination from '@mui/material/TablePagination'
 import Typography from '@mui/material/Typography'
 import { useCallback, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { withQuery } from '../api/client'
-import { useEmployees } from '../api/hooks'
+import { useEmployees, useExportEmployees } from '../api/hooks'
 import type { EmployeeQuery } from '../api/types'
 import { EmployeeFilters } from '../components/EmployeeFilters'
 import { EmployeeForm } from '../components/EmployeeForm'
@@ -24,6 +23,7 @@ export function EmployeesPage() {
   const { data, error, isFetching } = useEmployees(query)
   const [dialog, setDialog] = useState<'add' | 'upload' | 'raise' | null>(null)
   const navigate = useNavigate()
+  const exporting = useExportEmployees()
 
   const change = useCallback((changes: EmployeeQuery) => {
     setParams((current) => {
@@ -46,13 +46,14 @@ export function EmployeesPage() {
           <Typography color="text.secondary" aria-live="polite">{data ? `${count(data.meta.total)} found` : 'Loading…'}</Typography>
         </div>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-          <Button href={withQuery('/api/v1/employees/export', { ...query, page: undefined, per_page: undefined })}>Export to Excel</Button>
+          <Button loading={exporting.isPending} onClick={() => exporting.mutate(query)}>Export to Excel</Button>
           <Button onClick={() => setDialog('upload')}>Upload file</Button>
           <Button onClick={() => setDialog('raise')}>Raise pay</Button>
           <Button variant="contained" onClick={() => setDialog('add')}>Add employee</Button>
         </Box>
       </Box>
 
+      <ErrorMessage error={exporting.error} />
       <Paper>
         <EmployeeFilters query={query} onChange={change} />
         <Box sx={{ height: 4 }}>{isFetching && <LinearProgress />}</Box>

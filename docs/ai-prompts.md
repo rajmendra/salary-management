@@ -88,6 +88,14 @@ This is the working conversation between the developer and an AI assistant (Clau
 
 **Claude:** Edits already kept the old and new values, but showed them as one line. They now appear in a before-and-after table. Deleting keeps the full record, and an upload lists what it changed for each person.
 
+**Developer:** Are we protected against DDoS attacks?
+
+**Claude:** Against large attacks, yes, through the host. Inside the app only logins were limited, so one logged-in user could overload it with exports. I suggested two limits.
+
+**Developer:** Do it.
+
+**Claude:** Done, with a clear message when a limit is reached. Export was a plain link that would have shown raw error text, so I fixed that too.
+
 # Decisions so far
 
 | Topic | Claude suggested | Developer decided |

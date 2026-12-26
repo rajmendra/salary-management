@@ -1,6 +1,8 @@
 # Raises pay for everyone matching the employee filters.
 # Without expected_headcount this is only a preview.
 class Api::V1::SalaryRaisesController < ApplicationController
+  limit_slow_actions
+
   def create
     search = EmployeeSearch.new(params.fetch(:filters, {}).permit(:q, :country_id, :department_id, :job_title_id, :status))
     bulk_raise = BulkRaise.new(scope: search.filtered, percent: params[:percent], reason: params[:reason], user: current_user)

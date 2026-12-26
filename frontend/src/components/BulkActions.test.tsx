@@ -81,10 +81,23 @@ test('a file with problems lists them and cannot be saved', async () => {
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument())
 })
 
-test('the export link keeps the current filters', async () => {
-  fakeApi()
-  renderApp('/employees?country_id=1&page=2')
-  expect(await screen.findByRole('link', { name: 'Export to Excel' })).toHaveAttribute('href', '/api/v1/employees/export?country_id=1')
+test('the export keeps the current filters', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:file')
+  URL.revokeObjectURL = vi.fn()
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const api = fakeApi({ 'GET /employees/export': () => ({ body: 'file' }) })
+  const user = renderApp('/employees?country_id=1&page=2')
+
+  await user.click(await screen.findByRole('button', { name: 'Export to Excel' }))
+  await waitFor(() => expect(click).toHaveBeenCalledOnce())
+  expect(api.sent('GET /employees/export')[0].url.search).toBe('?country_id=1')
+})
+
+test('a refused export explains why', async () => {
+  fakeApi({ 'GET /employees/export': () => ({ status: 429, body: { error: 'Too many requests. Please try again in a minute.' } }) })
+  const user = renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Export to Excel' }))
+  expect(await screen.findByText('Too many requests. Please try again in a minute.')).toBeInTheDocument()
 })
 
 test('the upload window offers the sample file', async () => {

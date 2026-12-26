@@ -1,5 +1,6 @@
 class ApplicationController < ActionController::API
   include ActionController::Cookies
+  include RequestLimits
   include Authentication
   include Auditing
 

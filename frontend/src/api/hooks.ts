@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, request, withQuery } from './client'
+import { ApiError, download, request, withQuery } from './client'
 import type {
   AuditLog, BankAccount, BankAccountInput, CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, ImportReport,
   Option, Outlier, OverdueReview, Overview, RaisePreview, ReferenceData, User,
@@ -159,4 +159,10 @@ export const useAuditLog = (query: { user_id?: string; action_name?: string; pag
     placeholderData: keepPreviousData,
     // Always load the newest entries when the page opens.
     staleTime: 0,
+  })
+
+export const useExportEmployees = () =>
+  useMutation({
+    mutationFn: (query: EmployeeQuery) =>
+      download(withQuery('/employees/export', { ...query, page: undefined, per_page: undefined }), `employees-${new Date().toISOString().slice(0, 10)}.xlsx`),
   })

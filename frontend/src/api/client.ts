@@ -27,11 +27,23 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     headers: { 'X-Requested-With': 'XMLHttpRequest', ...(body && !isFile ? { 'Content-Type': 'application/json' } : {}) },
     body: isFile ? body : body ? JSON.stringify(body) : undefined,
   })
-  if (response.status === 204) return undefined as T
+  if (!response.ok) throw await toError(response)
+  return response.status === 204 ? (undefined as T) : response.json()
+}
 
+async function toError(response: Response): Promise<ApiError> {
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    throw new ApiError(data.error ?? 'Something went wrong. Please try again.', response.status, data.fields)
-  }
-  return data as T
+  return new ApiError(data.error ?? 'Something went wrong. Please try again.', response.status, data.fields)
+}
+
+// Saves a file from the API. A plain link would show raw error text if the API refused.
+export async function download(path: string, fileName: string): Promise<void> {
+  const response = await fetch(`/api/v1${path}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+  if (!response.ok) throw await toError(response)
+
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(await response.blob())
+  link.download = fileName
+  link.click()
+  URL.revokeObjectURL(link.href)
 }
