@@ -5,7 +5,10 @@ Rails.application.routes.draw do
     namespace :v1 do
       resource :session, only: %i[ show create destroy ]
       resource :reference_data, only: :show, controller: "reference_data"
-      resources :employees, only: %i[ index show create update destroy ]
+      resources :employees, only: %i[ index show create update destroy ] do
+        get :export, on: :collection
+      end
+      resources :employee_imports, only: :create
 
       resources :salary_raises, only: :create
 

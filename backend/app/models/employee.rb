@@ -3,6 +3,9 @@ class Employee < ApplicationRecord
   EMPLOYMENT_TYPES = %w[ full_time part_time contract ].freeze
   MAX_SALARY = 999_999_999_999
 
+  # Set by bulk imports, which check all emails with one query instead of one per row.
+  attr_accessor :email_checked
+
   belongs_to :country
   belongs_to :department
   belongs_to :job_title
@@ -13,7 +16,7 @@ class Employee < ApplicationRecord
 
   validates :full_name, presence: true, length: { maximum: 200 }
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :email, uniqueness: true, if: :will_save_change_to_email?
+  validates :email, uniqueness: true, if: :will_save_change_to_email?, unless: :email_checked
   validates :salary, numericality: { greater_than: 0, less_than_or_equal_to: MAX_SALARY }
   validates :status, inclusion: { in: STATUSES }
   validates :employment_type, inclusion: { in: EMPLOYMENT_TYPES }

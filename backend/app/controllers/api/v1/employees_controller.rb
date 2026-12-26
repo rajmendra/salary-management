@@ -11,6 +11,16 @@ class Api::V1::EmployeesController < ApplicationController
     }
   end
 
+  def export
+    employees = EmployeeSearch.new(search_params).filtered
+    if employees.count > EmployeeSheet::MAX_ROWS
+      return render_error("Filter to #{EmployeeSheet::MAX_ROWS} employees or fewer to export them.")
+    end
+
+    send_data EmployeeExport.new(employees).to_xlsx, filename: "employees-#{Date.current}.xlsx",
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  end
+
   def show
     render_employee
   end

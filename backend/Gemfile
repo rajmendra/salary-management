@@ -10,6 +10,10 @@ gem "pg", "~> 1.7"
 gem "puma", ">= 7.0"
 gem "bcrypt", "~> 3.1"
 
+# Reading and writing Excel files.
+gem "roo", "~> 4.0"
+gem "caxlsx", "~> 4.5"
+
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
 group :test do
