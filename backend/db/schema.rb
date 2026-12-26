@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_120521) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_121450) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -58,6 +58,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_120521) do
     t.index ["name"], name: "index_job_titles_on_name", unique: true
   end
 
+  create_table "salary_changes", force: :cascade do |t|
+    t.bigint "employee_id", null: false
+    t.bigint "changed_by_id"
+    t.decimal "old_salary", precision: 14, scale: 2, null: false
+    t.decimal "new_salary", precision: 14, scale: 2, null: false
+    t.string "old_currency", limit: 3, null: false
+    t.string "new_currency", limit: 3, null: false
+    t.string "reason", null: false
+    t.datetime "created_at", null: false
+    t.index ["changed_by_id"], name: "index_salary_changes_on_changed_by_id"
+    t.index ["employee_id", "created_at"], name: "index_salary_changes_on_employee_id_and_created_at"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "ip_address"
@@ -78,5 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_120521) do
   add_foreign_key "employees", "countries"
   add_foreign_key "employees", "departments"
   add_foreign_key "employees", "job_titles"
+  add_foreign_key "salary_changes", "employees", on_delete: :cascade
+  add_foreign_key "salary_changes", "users", column: "changed_by_id", on_delete: :nullify
   add_foreign_key "sessions", "users", on_delete: :cascade
 end

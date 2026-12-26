@@ -7,11 +7,14 @@ Rails.application.routes.draw do
       resource :reference_data, only: :show, controller: "reference_data"
       resources :employees, only: %i[ index show create update destroy ]
 
+      resources :salary_raises, only: :create
+
       get "insights/countries" => "insights#countries"
       scope "insights/countries/:country_id", controller: :insights do
         get :summary
         get :job_titles
         get :outliers
+        get :overdue_reviews
       end
     end
   end

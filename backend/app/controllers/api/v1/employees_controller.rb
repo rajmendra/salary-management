@@ -21,7 +21,7 @@ class Api::V1::EmployeesController < ApplicationController
   end
 
   def update
-    @employee.update!(employee_params)
+    EmployeeUpdate.call(@employee, employee_params, user: current_user, reason: params[:salary_change_reason])
     render_employee
   end
 

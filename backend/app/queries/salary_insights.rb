@@ -3,7 +3,8 @@
 class SalaryInsights
   OUTLIER_PERCENT = 25
   MIN_GROUP_SIZE = 5 # A median of two or three people says little.
-  OUTLIER_LIMIT = 50
+  LIST_LIMIT = 50
+  REVIEW_AFTER = 12.months
 
   FIGURES = {
     headcount: "COUNT(*)",
@@ -49,7 +50,7 @@ class SalaryInsights
 
   # People paid far from the median of others with the same job title in this country.
   def outliers
-    rows = select_all(<<~SQL, country: @country.id, group_size: MIN_GROUP_SIZE, percent: OUTLIER_PERCENT, limit: OUTLIER_LIMIT)
+    rows = select_all(<<~SQL, country: @country.id, group_size: MIN_GROUP_SIZE, percent: OUTLIER_PERCENT, limit: LIST_LIMIT)
       WITH medians AS (
         SELECT job_title_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)::numeric AS median
         FROM employees
@@ -72,10 +73,32 @@ class SalaryInsights
       LIMIT :limit
     SQL
 
-    { total: rows.first&.fetch(:total) || 0, employees: rows.map { |row| row.except(:total) } }
+    listed(rows)
+  end
+
+  # People with no raise for a year or more, counting from the day they were hired.
+  def overdue_reviews
+    rows = select_all(<<~SQL, country: @country.id, cutoff: REVIEW_AFTER.ago.to_date, limit: LIST_LIMIT)
+      SELECT e.id, e.full_name, t.name AS job_title, e.salary,
+             GREATEST(e.hired_on, last_raise.on_date) AS unchanged_since, COUNT(*) OVER () AS total
+      FROM employees e
+      JOIN job_titles t ON t.id = e.job_title_id
+      LEFT JOIN LATERAL (
+        SELECT MAX(created_at)::date AS on_date FROM salary_changes
+        WHERE employee_id = e.id AND new_salary > old_salary AND new_currency = old_currency
+      ) last_raise ON true
+      WHERE e.country_id = :country AND e.status = 'active' AND GREATEST(e.hired_on, last_raise.on_date) <= :cutoff
+      ORDER BY unchanged_since, e.id
+      LIMIT :limit
+    SQL
+
+    listed(rows)
   end
 
   private
+
+  # The query counts every match before the limit, and repeats that total on each row.
+  def listed(rows) = { total: rows.first&.fetch(:total) || 0, employees: rows.map { |row| row.except(:total) } }
 
   def employees = Employee.active.where(country: @country)
 

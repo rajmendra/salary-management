@@ -22,6 +22,10 @@ class Api::V1::InsightsController < ApplicationController
     render json: { currency: @country.currency_code, **@insights.outliers }
   end
 
+  def overdue_reviews
+    render json: { currency: @country.currency_code, **@insights.overdue_reviews }
+  end
+
   private
 
   def set_insights

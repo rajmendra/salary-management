@@ -43,15 +43,18 @@ class Seeder
   # Replaces all employees. One transaction, so a failure leaves the old data in place.
   def run
     ActiveRecord::Base.transaction do
-      Employee.connection.truncate_tables("employees")
+      # CASCADE also clears the tables that belong to employees, such as their salary history.
+      Employee.connection.execute("TRUNCATE employees RESTART IDENTITY CASCADE")
       load_reference_data
       (1..@count).each_slice(BATCH_SIZE) do |ids|
-        Employee.insert_all!(ids.map { |id| employee_row(id) }, returning: false)
+        employees = ids.map { |id| employee_row(id) }
+        Employee.insert_all!(employees, returning: false)
+        SalaryChange.insert_all!(employees.filter_map { |employee| past_raise(employee) }, returning: false)
       end
       Employee.connection.execute("SELECT setval('employees_id_seq', #{@count.to_i})")
     end
     # Bulk loads leave the query planner with old statistics.
-    Employee.connection.execute("ANALYZE employees")
+    Employee.connection.execute("ANALYZE employees, salary_changes")
   end
 
   def self.create_demo_user(password)
@@ -67,6 +70,8 @@ class Seeder
 
     @first_names, @last_names = %w[ first_names last_names ].map { |file| NAMES.join("#{file}.txt").readlines(chomp: true).compact_blank }
     country_ids, department_ids, job_title_ids = [ Country, Department, JobTitle ].map { |model| model.pluck(:name, :id).to_h }
+
+    @currencies = Country.pluck(:id, :currency_code).to_h
 
     # Weighted choices become plain arrays, so picking one is a single random index.
     @places = COUNTRIES.flat_map { |name, (_, _, weight, pay)| [ [ country_ids.fetch(name), pay ] ] * weight }
@@ -85,6 +90,19 @@ class Seeder
       employment_type: pick(%w[ full_time ] * 18 + %w[ part_time contract ]),
       status: @random.rand < 0.04 ? "inactive" : "active",
       hired_on: @today - @random.rand(30..3_650)
+    }
+  end
+
+  # Most people who joined over a year ago have had one raise since.
+  def past_raise(employee)
+    days_employed = (@today - employee[:hired_on]).to_i
+    return if days_employed < 400 || @random.rand < 0.25
+
+    currency = @currencies.fetch(employee[:country_id])
+    {
+      employee_id: employee[:id], reason: "Yearly review", old_currency: currency, new_currency: currency,
+      old_salary: (employee[:salary] / @random.rand(1.03..1.12)).round, new_salary: employee[:salary],
+      created_at: (@today - @random.rand(10..[ days_employed - 350, 900 ].min)).noon
     }
   end
 

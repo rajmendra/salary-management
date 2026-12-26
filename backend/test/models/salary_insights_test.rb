@@ -73,4 +73,21 @@ class SalaryInsightsTest < ActiveSupport::TestCase
     create_employees(100, 100, 100, 900)
     assert_empty SalaryInsights.new(country).outliers[:employees]
   end
+
+  test "lists people with no raise for a year, longest wait first" do
+    create_employee(full_name: "Raised recently", hired_on: Date.new(2020, 1, 1)).then { |e| change_salary(e, 100, 110, 2.months.ago) }
+    create_employee(full_name: "Hired recently", hired_on: Date.new(2025, 6, 1))
+    create_employee(full_name: "Raised long ago", hired_on: Date.new(2020, 1, 1)).then { |e| change_salary(e, 100, 110, 2.years.ago) }
+    create_employee(full_name: "Only had a cut", hired_on: Date.new(2021, 1, 1)).then { |e| change_salary(e, 110, 100, 1.month.ago) }
+
+    overdue = SalaryInsights.new(country).overdue_reviews
+    assert_equal [ "Only had a cut", "Raised long ago" ], overdue[:employees].map { |e| e[:full_name] }
+    assert_equal 2, overdue[:total]
+  end
+
+  private
+
+  def change_salary(employee, old_salary, new_salary, created_at)
+    employee.salary_changes.create!(old_salary:, new_salary:, old_currency: "INR", new_currency: "INR", reason: "Review", created_at:)
+  end
 end

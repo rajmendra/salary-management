@@ -23,6 +23,16 @@ class SeederTest < ActiveSupport::TestCase
     assert_equal before, snapshot.call
   end
 
+  test "every generated raise ends at the current salary, after the hire date" do
+    Seeder.new(count: 60).run
+    assert SalaryChange.exists?
+    SalaryChange.includes(:employee).each do |change|
+      assert_equal change.employee.salary, change.new_salary
+      assert_operator change.old_salary, :<, change.new_salary
+      assert_operator change.created_at.to_date, :>, change.employee.hired_on
+    end
+  end
+
   test "new employees can be added after seeding" do
     Seeder.new(count: 5).run
     assert_equal "EMP000006", create_employee.employee_code
