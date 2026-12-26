@@ -9,14 +9,14 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink, useSearchParams } from 'react-router'
-import { useCountryHeadcounts, useCountrySummary, useJobTitleFigures, useOutliers } from '../api/hooks'
+import { useCountryHeadcounts, useCountrySummary, useJobTitleFigures, useOutliers, useOverdueReviews } from '../api/hooks'
 import type { Figures } from '../api/types'
 import { DistributionChart } from '../components/DistributionChart'
 import { ErrorMessage, Loading } from '../components/Feedback'
 import { FiguresTable } from '../components/FiguresTable'
 import { Section } from '../components/Section'
 import { SelectField } from '../components/SelectField'
-import { count, money } from '../format'
+import { count, date, money } from '../format'
 
 export function InsightsPage() {
   const [params, setParams] = useSearchParams()
@@ -68,6 +68,7 @@ function CountryInsights({ countryId, countryName }: { countryId: number; countr
       </Box>
       <JobTitleSection countryId={countryId} />
       <OutlierSection countryId={countryId} />
+      <OverdueSection countryId={countryId} />
     </Box>
   )
 }
@@ -151,6 +152,44 @@ function OutlierSection({ countryId }: { countryId: number }) {
           </TableContainer>
           {data.total > data.employees.length && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Showing the {data.employees.length} largest differences of {count(data.total)}.</Typography>
+          )}
+        </>
+      )}
+    </Section>
+  )
+}
+
+function OverdueSection({ countryId }: { countryId: number }) {
+  const { data, error } = useOverdueReviews(countryId)
+
+  return (
+    <Section title="No raise for a year or more" note="Counted from the last raise, or from the hire date if there has been none. Longest wait first.">
+      <ErrorMessage error={error} />
+      {data?.total === 0 && <Typography>Everyone has had a raise or joined within the last year.</Typography>}
+      {data && data.total > 0 && (
+        <>
+          <TableContainer sx={{ maxHeight: 420 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Name</TableCell><TableCell>Job title</TableCell>
+                  <TableCell align="right">Salary</TableCell><TableCell align="right">Unchanged since</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {data.employees.map((person) => (
+                  <TableRow key={person.id}>
+                    <TableCell><Link component={RouterLink} to={`/employees/${person.id}`} underline="hover">{person.full_name}</Link></TableCell>
+                    <TableCell>{person.job_title}</TableCell>
+                    <TableCell align="right">{money(person.salary, data.currency)}</TableCell>
+                    <TableCell align="right">{date(person.unchanged_since)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          {data.total > data.employees.length && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Showing the first {data.employees.length} of {count(data.total)}.</Typography>
           )}
         </>
       )}

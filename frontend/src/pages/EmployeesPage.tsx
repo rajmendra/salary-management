@@ -6,12 +6,15 @@ import TablePagination from '@mui/material/TablePagination'
 import Typography from '@mui/material/Typography'
 import { useCallback, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import { withQuery } from '../api/client'
 import { useEmployees } from '../api/hooks'
 import type { EmployeeQuery } from '../api/types'
 import { EmployeeFilters } from '../components/EmployeeFilters'
 import { EmployeeForm } from '../components/EmployeeForm'
 import { EmployeeTable } from '../components/EmployeeTable'
 import { ErrorMessage } from '../components/Feedback'
+import { RaiseDialog } from '../components/RaiseDialog'
+import { UploadDialog } from '../components/UploadDialog'
 import { count } from '../format'
 
 export function EmployeesPage() {
@@ -19,7 +22,7 @@ export function EmployeesPage() {
   const [params, setParams] = useSearchParams()
   const query: EmployeeQuery = Object.fromEntries(params)
   const { data, error, isFetching } = useEmployees(query)
-  const [adding, setAdding] = useState(false)
+  const [dialog, setDialog] = useState<'add' | 'upload' | 'raise' | null>(null)
   const navigate = useNavigate()
 
   const change = useCallback((changes: EmployeeQuery) => {
@@ -42,7 +45,12 @@ export function EmployeesPage() {
           <Typography variant="h1">Employees</Typography>
           <Typography color="text.secondary" aria-live="polite">{data ? `${count(data.meta.total)} found` : 'Loading…'}</Typography>
         </div>
-        <Button variant="contained" onClick={() => setAdding(true)}>Add employee</Button>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Button href={withQuery('/api/v1/employees/export', { ...query, page: undefined, per_page: undefined })}>Export to Excel</Button>
+          <Button onClick={() => setDialog('upload')}>Upload file</Button>
+          <Button onClick={() => setDialog('raise')}>Raise pay</Button>
+          <Button variant="contained" onClick={() => setDialog('add')}>Add employee</Button>
+        </Box>
       </Box>
 
       <Paper>
@@ -63,7 +71,9 @@ export function EmployeesPage() {
         )}
       </Paper>
 
-      {adding && <EmployeeForm onClose={() => setAdding(false)} onSaved={(id) => navigate(`/employees/${id}`)} />}
+      {dialog === 'add' && <EmployeeForm onClose={() => setDialog(null)} onSaved={(id) => navigate(`/employees/${id}`)} />}
+      {dialog === 'upload' && <UploadDialog onClose={() => setDialog(null)} />}
+      {dialog === 'raise' && <RaiseDialog query={query} onClose={() => setDialog(null)} />}
     </>
   )
 }

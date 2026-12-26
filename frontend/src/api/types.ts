@@ -26,7 +26,18 @@ export type Employee = {
   job_title: Option
 }
 
-export type EmployeeDetail = Employee & { monthly_salary: string }
+export type SalaryChange = {
+  id: number
+  old_salary: string
+  new_salary: string
+  old_currency: string
+  new_currency: string
+  reason: string
+  created_at: string
+  changed_by: string | null
+}
+
+export type EmployeeDetail = Employee & { monthly_salary: string; salary_changes: SalaryChange[] }
 
 export type EmployeeInput = {
   full_name: string
@@ -80,4 +91,18 @@ export type Outlier = {
   salary: string
   median: string
   percent_from_median: number
+}
+
+export type OverdueReview = { id: number; full_name: string; job_title: string; salary: string; unchanged_since: string }
+
+export type RaisePreview = { headcount: number; totals: { currency: string; headcount: number; before: string; after: string }[] }
+
+export type ImportReport = {
+  saved: boolean
+  added: number
+  updated: number
+  unchanged: number
+  salary_changes: number
+  error_count: number
+  errors: { row: number | null; message: string }[]
 }

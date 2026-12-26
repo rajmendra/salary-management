@@ -16,6 +16,9 @@ const insights = {
   'GET /insights/countries/1/outliers': () => ({
     body: { currency: 'INR', total: 1, employees: [{ id: 7, full_name: 'Asha Rao', job_title: 'Software Engineer', salary: '900000', median: '350000', percent_from_median: 157 }] },
   }),
+  'GET /insights/countries/1/overdue_reviews': () => ({
+    body: { currency: 'INR', total: 80, employees: [{ id: 8, full_name: 'Ben Cole', job_title: 'Data Analyst', salary: '300000', unchanged_since: '2023-05-02' }] },
+  }),
 }
 
 test('opens on the largest country with its minimum, average and maximum', async () => {
@@ -53,4 +56,11 @@ test('says when a country has nobody', async () => {
   fakeApi({ ...insights, 'GET /insights/countries/2/summary': () => ({ body: { currency: 'USD', summary: { ...figures, headcount: 0 }, departments: [], distribution: [] } }) })
   renderApp('/insights?country_id=2')
   expect(await screen.findByText(/no active employees in United States/)).toBeInTheDocument()
+})
+
+test('lists people waiting for a raise and says how many are not shown', async () => {
+  fakeApi(insights)
+  renderApp('/insights')
+  expect(await screen.findByText('2 May 2023')).toBeInTheDocument()
+  expect(screen.getByText('Showing the first 1 of 80.')).toBeInTheDocument()
 })

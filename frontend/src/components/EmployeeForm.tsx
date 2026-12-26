@@ -30,12 +30,14 @@ type Props = { employee?: Employee; onClose: () => void; onSaved?: (id: number) 
 
 export function EmployeeForm({ employee, onClose, onSaved }: Props) {
   const [input, setInput] = useState(employee ? toInput(employee) : BLANK)
+  const [reason, setReason] = useState('')
   const { data: reference } = useReferenceData()
   const save = useSaveEmployee(employee?.id)
 
   const fields = save.error instanceof ApiError ? save.error.fields : {}
   const currency = reference?.countries.find(({ id }) => id === Number(input.country_id))?.currency_code
   const currencyChanged = employee && currency && currency !== employee.currency
+  const payChanged = employee && (currencyChanged || Number(input.salary) !== Number(employee.salary))
 
   // Props shared by every field: its value, its handler and its error from the server.
   function field(name: keyof EmployeeInput, errorKey: string = name) {
@@ -46,7 +48,7 @@ export function EmployeeForm({ employee, onClose, onSaved }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    save.mutate(input, {
+    save.mutate({ employee: input, salary_change_reason: payChanged ? reason : undefined }, {
       onSuccess: (data) => {
         onSaved?.(data.employee.id)
         onClose()
@@ -81,6 +83,12 @@ export function EmployeeForm({ employee, onClose, onSaved }: Props) {
             choices={(reference?.statuses ?? [input.status]).map((value) => ({ value, name: label(value) }))}
           />
           <TextField label="Hire date" type="date" {...field('hired_on')} onChange={(e) => set('hired_on')(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          {payChanged && (
+            <TextField
+              label="Reason for salary change" required value={reason} onChange={(e) => setReason(e.target.value)} sx={{ gridColumn: '1 / -1' }}
+              error={Boolean(fields.salary_change_reason)} helperText="Kept in the salary history" slotProps={{ htmlInput: { maxLength: 200 } }}
+            />
+          )}
           <div style={{ gridColumn: '1 / -1' }}><ErrorMessage error={save.error} /></div>
         </DialogContent>
         <DialogActions>

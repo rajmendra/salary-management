@@ -18,6 +18,9 @@ export const EMPLOYEE = {
   id: 7, employee_code: 'EMP000007', full_name: 'Asha Rao', email: 'asha@example.com', employment_type: 'full_time', status: 'active',
   hired_on: '2024-03-01', salary: '1200000.0', monthly_salary: '100000.0', currency: 'INR',
   country: { id: 1, name: 'India' }, department: { id: 1, name: 'Engineering' }, job_title: { id: 1, name: 'Software Engineer' },
+  salary_changes: [
+    { id: 1, old_salary: '1000000.0', new_salary: '1200000.0', old_currency: 'INR', new_currency: 'INR', reason: 'Promotion', created_at: '2025-04-01T12:00:00Z', changed_by: 'Demo HR' },
+  ],
 }
 
 const DEFAULTS: Record<string, Handler> = {

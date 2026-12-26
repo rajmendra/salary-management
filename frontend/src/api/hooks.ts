@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, request, withQuery } from './client'
 import type {
-  CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, Option, Outlier, ReferenceData, User,
+  CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, ImportReport, Option, Outlier,
+  OverdueReview, RaisePreview, ReferenceData, User,
 } from './types'
 
 export function useCurrentUser() {
@@ -65,8 +66,8 @@ export function useRefreshSalaryData() {
 export function useSaveEmployee(id?: number) {
   const refresh = useRefreshSalaryData()
   return useMutation({
-    mutationFn: (employee: EmployeeInput) =>
-      request<{ employee: EmployeeDetail }>(id ? 'PATCH' : 'POST', id ? `/employees/${id}` : '/employees', { employee }),
+    mutationFn: (body: { employee: EmployeeInput; salary_change_reason?: string }) =>
+      request<{ employee: EmployeeDetail }>(id ? 'PATCH' : 'POST', id ? `/employees/${id}` : '/employees', body),
     onSuccess: refresh,
   })
 }
@@ -101,3 +102,31 @@ function useInsight<T>(countryId: number | undefined, name: string) {
 export const useCountrySummary = (id?: number) => useInsight<CountrySummary>(id, 'summary')
 export const useJobTitleFigures = (id?: number) => useInsight<{ currency: string; job_titles: GroupFigures[] }>(id, 'job_titles')
 export const useOutliers = (id?: number) => useInsight<{ currency: string; total: number; employees: Outlier[] }>(id, 'outliers')
+export const useOverdueReviews = (id?: number) =>
+  useInsight<{ currency: string; total: number; employees: OverdueReview[] }>(id, 'overdue_reviews')
+
+type RaiseInput = { filters: EmployeeQuery; percent: string; reason: string }
+
+export const usePreviewRaise = () =>
+  useMutation({ mutationFn: (input: RaiseInput) => request<RaisePreview>('POST', '/salary_raises', input) })
+
+export function useApplyRaise() {
+  const refresh = useRefreshSalaryData()
+  return useMutation({
+    mutationFn: (input: RaiseInput & { expected_headcount: number }) => request<{ headcount: number }>('POST', '/salary_raises', input),
+    onSuccess: refresh,
+  })
+}
+
+export function useUploadEmployees() {
+  const refresh = useRefreshSalaryData()
+  return useMutation({
+    mutationFn: ({ file, save }: { file: File; save: boolean }) => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('save', String(save))
+      return request<ImportReport>('POST', '/employee_imports', form)
+    },
+    onSuccess: (report) => (report.saved ? refresh() : undefined),
+  })
+}

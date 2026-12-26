@@ -9,6 +9,7 @@ import { useDeleteEmployee, useEmployee } from '../api/hooks'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmployeeForm } from '../components/EmployeeForm'
 import { ErrorMessage, Loading } from '../components/Feedback'
+import { SalaryHistory } from '../components/SalaryHistory'
 import { date, label, money } from '../format'
 
 export function EmployeePage() {
@@ -54,6 +55,8 @@ export function EmployeePage() {
           </Box>
         ))}
       </Paper>
+
+      <Box sx={{ mt: 2 }}><SalaryHistory changes={employee.salary_changes} /></Box>
 
       {dialog === 'edit' && <EmployeeForm employee={employee} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
