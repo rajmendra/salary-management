@@ -1,0 +1,76 @@
+# Planning notes
+
+**Status:** plan written before any code. Changes made during the build will be noted here.
+
+## Goal
+A minimal yet usable salary management tool for the HR manager of an organization with 10,000 employees.
+
+## Requirements traced to the plan
+
+| Brief | Plan | Priority |
+|---|---|---|
+| Add, view, update, delete employees via UI | Employee list, details and form | Must |
+| Full name, job title, country, salary, other useful data | Also code, email, department, employment type, status, hire date | Must |
+| Min, max, average salary in a country | Country insights | Must |
+| Average salary for a job title in a country | Job title insights | Must |
+| Other meaningful metrics | Six metrics, listed below | Must |
+| Backend as per the JD, relational database | Ruby on Rails API, PostgreSQL | Must |
+| ReactJS or NextJS, component library | React, TypeScript, MUI | Must |
+| Seed 10,000 employees from the two name files | Repeatable script using bulk inserts, with a benchmark | Must |
+| Fully functional deployed software | Docker image on a public host | Must |
+| Video demo | 3 to 4 minute walkthrough | Must |
+| Meaningful, fast, deterministic unit tests | Tests first for core rules; fixed dates and random seeds; coverage reported in CI | Must |
+| Incremental commits | Small commits, each one working | Must |
+| Planning, diagrams, prompts, trade-offs, performance | The `docs` folder | Must |
+
+## Additions beyond the brief
+
+| Feature | Priority |
+|---|---|
+| Login | Must |
+| Salary history with reason and author | Should |
+| Excel/CSV add and update, export, bulk percentage raises | Should |
+| Encrypted employee bank accounts | Extra |
+
+Work runs in priority order. If time runs short, extras are cut first.
+
+## Extra metrics
+1. Median salary
+2. Headcount by country and department
+3. Monthly salary cost by country and department
+4. Salary distribution
+5. Pay outliers: over 25% from the median for the same job and country, in groups of 5 or more
+6. No raise in 12 months or more
+
+## Decisions and trade-offs
+
+| Decision | Why | Cost |
+|---|---|---|
+| One Rails app serving the React build | One deployment, same-origin cookies, simple to run | UI and API are released together |
+| PostgreSQL over SQLite | Built-in percentiles, partial and trigram indexes, concurrent writes | Needs a database server |
+| Never mix currencies | An average of rupees and dollars means nothing | No single global total |
+| Exact decimals for money | Floats cause rounding errors | None that matter here |
+| Job titles and departments as tables | Typos would split the averages | New titles must be added before use |
+| Current salary on the employee, plus a history table | Fast insights with a full record | Two writes, kept in one transaction |
+| Server-side sessions over JWT | Logout ends access at once | One lookup per request |
+| Uploads are checked, previewed, then saved whole | A half-saved file is hard to repair | One bad row blocks the file |
+| Payroll moved to the future plan | The brief covers salary data and insights, not paying people | HR still pays salaries in another system |
+
+## Assumptions
+- Salary is annual and before tax, in the country's currency.
+- Each employee has one country, department and job title.
+- Only active employees count in insights.
+- All data is generated. No real people or bank accounts.
+
+## Future plan: payroll
+Not built in this version. The current tables would not need to change.
+
+- **Modes:** manual (HR reviews and confirms) or automatic (a daily job on a set pay day), chosen per country.
+- **New tables:** `payroll_schedules`, `payroll_runs` and `salary_payments`.
+- **No double payment:** one run per country per month, and one payment per employee per run.
+- **Fixed history:** each payment keeps its own amount, so later raises do not change it.
+- **Missing bank account:** that payment is held while everyone else is paid.
+- **Deletion:** an employee who has been paid could only be marked inactive.
+
+## Deliberately left out
+Tax and deductions, payslips, bonuses, part-month pay, real bank transfers, second-person approval, roles, password reset, employee self-service, multiple companies.
