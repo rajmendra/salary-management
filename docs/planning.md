@@ -67,7 +67,9 @@ The insights page opens on every country side by side. People are counted across
 ## Audit log
 - **Recorded:** logging in and out, failed logins on real accounts, adding, editing and deleting employees, group raises, uploads, exports and bank account changes.
 - **Not recorded:** viewing pages and previews, which change nothing.
-- **Group actions are one entry.** The pay history holds each person's change. For uploads, other changed fields are counted but not listed for each person.
+- **Edits keep only what changed**, with the value before and after. Copying the whole record each time would hide the change and waste space.
+- **Adding and deleting keep the full record**, so a deleted employee can still be looked up.
+- **Uploads** add one entry for the file and one for each person it changed. A group raise is a single entry, because the pay history already holds each person's change.
 - **Growth:** entries would be split by month and kept for a set period.
 
 ## Assumptions

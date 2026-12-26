@@ -14,7 +14,7 @@ import { useState } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { useAuditLog } from '../api/hooks'
 import type { AuditEvent } from '../api/types'
-import { auditText } from '../auditText'
+import { AuditDetailsView } from '../components/AuditDetailsView'
 import { ErrorMessage } from '../components/Feedback'
 import { optionChoices, SelectField } from '../components/SelectField'
 import { dateTime, label } from '../format'
@@ -63,12 +63,12 @@ export function AuditLogPage() {
 function Entry({ event }: { event: AuditEvent }) {
   const { action, employee_id: id, employee_name: name } = event
   return (
-    <TableRow>
+    <TableRow sx={{ '& > td': { verticalAlign: 'top' } }}>
       <TableCell sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{dateTime(event.created_at)}</TableCell>
       <TableCell sx={{ whiteSpace: 'nowrap' }}>{event.user_name}</TableCell>
       <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{label(action)}</TableCell>
       <TableCell>{id && action !== 'employee_deleted' ? <Link component={RouterLink} to={`/employees/${id}`} underline="hover">{name}</Link> : name}</TableCell>
-      <TableCell sx={{ minWidth: 260, overflowWrap: 'anywhere' }}>{auditText(action, event.details)}</TableCell>
+      <TableCell sx={{ minWidth: 320, overflowWrap: 'anywhere' }}><AuditDetailsView event={event} /></TableCell>
       <TableCell>{event.ip_address}</TableCell>
     </TableRow>
   )

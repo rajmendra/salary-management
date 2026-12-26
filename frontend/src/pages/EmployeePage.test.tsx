@@ -18,6 +18,7 @@ test('deletes only after confirmation', async () => {
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
   expect(await screen.findByRole('heading', { name: 'Employees' })).toBeInTheDocument()
   expect(api.sent('DELETE /employees/7')).toHaveLength(1)
+  expect(api.sent('GET /employees/7')).toHaveLength(1)
 })
 
 test('warns that the salary needs a new amount when the currency changes', async () => {

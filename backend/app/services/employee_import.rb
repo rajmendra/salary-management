@@ -8,10 +8,14 @@ class EmployeeImport
 
   attr_reader :errors
 
+  # One [ action, employee, details ] for each person the file added or changed.
+  attr_reader :audit_entries
+
   def initialize(upload, user:)
     @upload = upload
     @user = user
     @errors = []
+    @audit_entries = []
   end
 
   # Checks every row and saves nothing.
@@ -124,10 +128,13 @@ class EmployeeImport
   def pay_changes = updates.reject { |entry| entry.old_pay == pay(entry.employee) }
   def pay(employee) = [ employee.salary, employee.country.currency_code ]
 
-  # Three statements at most, however many rows the file has.
+  # A few statements, however many rows the file has.
   def write
     history = pay_changes.map { |entry| history_row(entry) }
     changed, added = updates.map(&:employee), additions.map(&:employee)
+
+    record = AuditRecord.new
+    differences = updates.map { |entry| [ :employee_updated, entry.employee, { **record.difference(entry.employee, entry.employee.changes), reason: entry.row.values[:reason] }.compact ] }
 
     ids = added.any? ? Employee.connection.select_values("SELECT nextval('employees_id_seq') FROM generate_series(1, #{added.size})") : []
     added.zip(ids) { |employee, id| employee.assign_attributes(id:, employee_code: Employee.code_for(id)) }
@@ -135,6 +142,8 @@ class EmployeeImport
     Employee.insert_all!(added.map { |employee| columns(employee) }) if added.any?
     Employee.upsert_all(changed.map { |employee| columns(employee) }, unique_by: :id) if changed.any?
     SalaryChange.insert_all!(history) if history.any?
+
+    @audit_entries = added.map { |employee| [ :employee_added, employee, record.snapshot(employee) ] } + differences
   end
 
   def columns(employee) = employee.attributes.except("created_at", "updated_at")

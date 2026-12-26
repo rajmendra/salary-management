@@ -84,6 +84,10 @@ This is the working conversation between the developer and an AI assistant (Clau
 
 **Claude:** After deploying, the server logs showed the hosting network's address for every visitor, so the address column was wrong. I fixed it and added a test.
 
+**Developer:** Does the log keep the existing record as well as the new one? How do we show the difference?
+
+**Claude:** Edits already kept the old and new values, but showed them as one line. They now appear in a before-and-after table. Deleting keeps the full record, and an upload lists what it changed for each person.
+
 # Decisions so far
 
 | Topic | Claude suggested | Developer decided |

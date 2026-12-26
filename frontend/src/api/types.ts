@@ -145,6 +145,8 @@ export type AuditEvent = {
 
 export type AuditDetails = {
   changes?: Record<string, [string | null, string | null]>
+  currencies?: [string, string]
+  record?: Record<string, string | null>
   filters?: Record<string, string>
   headcount?: number
   percent?: string
@@ -155,7 +157,6 @@ export type AuditDetails = {
   salary_changes?: number
   bank?: string
   last_four?: string
-  salary?: string
   currency?: string
   code?: string
 }

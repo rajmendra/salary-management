@@ -41,6 +41,6 @@ At the required size, everything answers in under 50 ms. At 100 times that size,
 |---|---|
 | Export to Excel | 1.1 s |
 | Check an Excel upload | 8.7 s |
-| Check and save a CSV upload that changes every salary | 6.7 s |
+| Check and save a CSV upload that changes every salary, with history and audit entries | 7.9 s |
 
 Reading the Excel format takes 5.4 of those 8.7 seconds. An upload uses the same number of queries for one row as for many, and a test enforces that. Larger files should move to a background job.

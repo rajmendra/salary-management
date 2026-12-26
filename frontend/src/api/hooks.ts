@@ -81,7 +81,8 @@ export function useDeleteEmployee() {
   return useMutation({
     mutationFn: (id: number) => request('DELETE', `/employees/${id}`),
     onSuccess: async (_, id) => {
-      client.removeQueries({ queryKey: ['employees', 'detail', String(id)] })
+      // Mark it as gone without loading it again: its page is still open for a moment.
+      await client.invalidateQueries({ queryKey: ['employees', 'detail', String(id)], refetchType: 'none' })
       await client.invalidateQueries({ queryKey: ['employees', 'list'] })
       await client.invalidateQueries({ queryKey: ['insights'] })
     },

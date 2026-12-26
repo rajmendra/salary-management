@@ -1,7 +1,7 @@
 import type { AuditDetails } from './api/types'
-import { count, label, money } from './format'
+import { count, date, label, money } from './format'
 
-const plain = (value: string | null) => (value === null || value === '' ? 'empty' : value.replace(/\.0$/, ''))
+const plain = (value: string) => value.replace(/\.0$/, '')
 const people = (n: number) => `${count(n)} ${n === 1 ? 'person' : 'people'}`
 
 function scope(filters: Record<string, string> = {}): string {
@@ -9,15 +9,21 @@ function scope(filters: Record<string, string> = {}): string {
   return parts.length ? `, for ${parts.join(', ')}` : ', with no filters'
 }
 
+// One field of an employee as people read it.
+export function fieldText(field: string, value: string | null, currency?: string): string {
+  if (value === null || value === '') return 'Empty'
+  if (field === 'salary') return currency ? money(value, currency) : plain(value)
+  if (field === 'hired_on') return date(value)
+  return ['status', 'employment_type'].includes(field) ? label(value) : value
+}
+
 // Says in words what an audit entry holds.
 export function auditText(action: string, details: AuditDetails): string {
   switch (action) {
     case 'employee_added':
-      return `Salary ${money(details.salary, details.currency ?? 'USD')}`
     case 'employee_updated':
-      return Object.entries(details.changes ?? {}).map(([field, [from, to]]) => `${label(field)}: ${plain(from)} to ${plain(to)}`).join('; ')
     case 'employee_deleted':
-      return details.code ?? ''
+      return [details.code, details.file && `From ${details.file}`, details.reason && `Reason: ${details.reason}`].filter(Boolean).join('. ')
     case 'pay_raised':
       return `${plain(details.percent ?? '')}% for ${people(details.headcount ?? 0)}${scope(details.filters)}. Reason: ${details.reason}`
     case 'employees_uploaded':

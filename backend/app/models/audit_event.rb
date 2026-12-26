@@ -11,12 +11,4 @@ class AuditEvent < ApplicationRecord
   validates :action, inclusion: { in: ACTIONS }
 
   def readonly? = persisted?
-
-  # The fields an edit has just changed, as { "job_title" => [ "Analyst", "Manager" ] }.
-  def self.changes_to(employee)
-    employee.saved_changes.except("updated_at").to_h do |field, values|
-      association = Employee.reflect_on_all_associations(:belongs_to).find { |a| a.foreign_key == field }
-      association ? [ association.name.to_s, values.map { |id| association.klass.find(id).name } ] : [ field, values ]
-    end
-  end
 end

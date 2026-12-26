@@ -4,9 +4,18 @@ module Auditing
   private
 
   def audit(action, user: current_user, employee: nil, **details)
-    AuditEvent.create!(
-      action:, user:, user_name: user.name, employee_id: employee&.id, employee_name: employee&.full_name,
-      details:, ip_address: request.remote_ip
-    )
+    AuditEvent.create!(entry(action, user:, employee:, details:))
+  end
+
+  # Many entries in one statement, for changes made by a file.
+  def audit_all(entries)
+    AuditEvent.insert_all!(entries.map { |action, employee, details| entry(action, employee:, details:) }) if entries.any?
+  end
+
+  def entry(action, employee:, details:, user: current_user)
+    {
+      action:, user_id: user.id, user_name: user.name, employee_id: employee&.id, employee_name: employee&.full_name,
+      details:, ip_address: request.remote_ip, created_at: Time.current
+    }
   end
 end

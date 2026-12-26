@@ -12,7 +12,10 @@ class Api::V1::EmployeeImportsController < ApplicationController
 
     report = Employee.transaction do
       import.save!.tap do |result|
-        audit(:employees_uploaded, file: file.original_filename, **result.slice(:added, :updated, :salary_changes)) if result[:saved]
+        next unless result[:saved]
+
+        audit_all(import.audit_entries.map { |action, employee, details| [ action, employee, details.merge(file: file.original_filename) ] })
+        audit(:employees_uploaded, file: file.original_filename, **result.slice(:added, :updated, :salary_changes))
       end
     end
     render json: report, status: report[:saved] ? :created : :unprocessable_content

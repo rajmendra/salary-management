@@ -29,7 +29,7 @@ class Api::V1::EmployeesController < ApplicationController
   def create
     Employee.transaction do
       @employee = Employee.create!(employee_params)
-      audit(:employee_added, employee: @employee, salary: @employee.salary, currency: @employee.country.currency_code)
+      audit(:employee_added, employee: @employee, **AuditRecord.new.snapshot(@employee))
     end
     render_employee(status: :created)
   end
@@ -37,8 +37,8 @@ class Api::V1::EmployeesController < ApplicationController
   def update
     Employee.transaction do
       EmployeeUpdate.call(@employee, employee_params, user: current_user, reason: params[:salary_change_reason])
-      changes = AuditEvent.changes_to(@employee)
-      audit(:employee_updated, employee: @employee, changes:) if changes.any?
+      difference = AuditRecord.new.difference(@employee, @employee.saved_changes)
+      audit(:employee_updated, employee: @employee, **difference, reason: params[:salary_change_reason].presence) if difference
     end
     render_employee
   end
@@ -46,7 +46,7 @@ class Api::V1::EmployeesController < ApplicationController
   def destroy
     Employee.transaction do
       @employee.destroy!
-      audit(:employee_deleted, employee: @employee, code: @employee.employee_code)
+      audit(:employee_deleted, employee: @employee, **AuditRecord.new.snapshot(@employee))
     end
     head :no_content
   end

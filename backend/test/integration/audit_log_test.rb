@@ -26,6 +26,7 @@ class AuditLogTest < ActionDispatch::IntegrationTest
     event = last_event("employee_updated")
     assert_equal [ "Asha HR", "Priya Shah", "127.0.0.1" ], event.values_at("user_name", "employee_name", "ip_address")
     assert_equal({ "salary" => [ "1000.0", "1200.0" ], "department" => [ "Engineering", "Sales" ] }, event.dig("details", "changes"))
+    assert_equal [ [ "INR", "INR" ], "Promotion" ], event["details"].values_at("currencies", "reason")
   end
 
   test "an edit that changes nothing, or is refused, leaves no entry" do
@@ -36,13 +37,23 @@ class AuditLogTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "adding and deleting are recorded, and the name outlives the employee" do
+  test "moving country keeps both currencies" do
+    api :patch, "/api/v1/employees/#{@employee.id}", params: { employee: { country_id: usa.id }, salary_change_reason: "Relocated" }
+    assert_equal %w[ INR USD ], last_event("employee_updated").dig("details", "currencies")
+  end
+
+  test "adding and deleting keep the full record, which outlives the employee" do
     api :post, "/api/v1/employees", params: { employee: employee_attributes(email: "new@example.com").except(:country, :department, :job_title)
       .merge(country_id: country.id, department_id: department.id, job_title_id: job_title.id) }
     api :delete, "/api/v1/employees/#{@employee.id}"
 
     assert_equal "employee_added", AuditEvent.order(:id).second.action
-    assert_equal [ "Priya Shah", @employee.employee_code ], last_event("employee_deleted").then { |e| [ e["employee_name"], e.dig("details", "code") ] }
+    deleted = last_event("employee_deleted")
+    assert_equal [ "Priya Shah", @employee.employee_code, "INR" ], [ deleted["employee_name"], *deleted["details"].values_at("code", "currency") ]
+    assert_equal({
+      "full_name" => "Priya Shah", "email" => @employee.email, "country" => "India", "salary" => "1000.0", "department" => "Engineering",
+      "job_title" => "Software Engineer", "employment_type" => "full_time", "status" => "active", "hired_on" => "2025-06-01"
+    }, deleted.dig("details", "record"))
   end
 
   test "a group raise is one entry with its size, reason and filters" do
@@ -59,13 +70,24 @@ class AuditLogTest < ActionDispatch::IntegrationTest
   end
 
   test "uploads and exports are recorded" do
-    file = Tempfile.new([ "people", ".csv" ]).tap { |f| f.write("Employee code,Annual salary\n#{@employee.employee_code},1500"); f.rewind }
-    post "/api/v1/employee_imports", params: { save: true, file: Rack::Test::UploadedFile.new(file.path, nil, original_filename: "raises.csv") },
-      headers: ApiHelpers::CLIENT_HEADERS
+    upload "Employee code,Annual salary\n#{@employee.employee_code},1500"
     assert_equal({ "file" => "raises.csv", "added" => 0, "updated" => 1, "salary_changes" => 1 }, last_event("employees_uploaded")["details"])
 
     api :get, "/api/v1/employees/export", params: { country_id: country.id }
     assert_equal({ "headcount" => 1, "filters" => { "country" => "India" } }, last_event("employees_exported")["details"])
+  end
+
+  test "an upload also records what it changed for each person" do
+    department("Sales")
+    upload <<~CSV
+      Employee code,Full name,Email,Country,Annual salary,Department,Job title,Hired on
+      #{@employee.employee_code},Priya Shah,#{@employee.email},India,1000,Sales,Software Engineer,2025-06-01
+      ,Ben Cole,ben@example.com,India,500,Sales,Software Engineer,2025-06-01
+    CSV
+
+    changed = last_event("employee_updated")
+    assert_equal [ "Priya Shah", "raises.csv", { "department" => [ "Engineering", "Sales" ] } ], [ changed["employee_name"], *changed["details"].values_at("file", "changes") ]
+    assert_equal [ "Ben Cole", "500.0" ], last_event("employee_added").then { |e| [ e["employee_name"], e.dig("details", "record", "salary") ] }
   end
 
   test "a bank account entry never holds the full number" do
@@ -105,6 +127,13 @@ class AuditLogTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def upload(content)
+    file = Tempfile.new([ "people", ".csv" ]).tap { |f| f.write(content); f.rewind }
+    post "/api/v1/employee_imports", params: { save: true, file: Rack::Test::UploadedFile.new(file.path, nil, original_filename: "raises.csv") },
+      headers: ApiHelpers::CLIENT_HEADERS
+    assert_response :created
+  end
 
   def last_event(action)
     api :get, "/api/v1/audit_events", params: { action_name: action }
