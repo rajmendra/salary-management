@@ -16,7 +16,7 @@ All people, salaries and accounts are generated. The free host sleeps when idle,
 | Insights by job title | Average, median and range for a job title in a country |
 | Pay to look at | People paid far from the median for their job, and people with no raise for a year |
 | Pay changes | Full history with the reason and author; percentage raises for a whole group, with a preview |
-| Files | Excel or CSV upload with a full check before saving; export to Excel |
+| Files | Excel or CSV upload with a full check before saving; a sample file that explains the format; export to Excel |
 | Bank accounts | Encrypted numbers, shown only as the last four digits |
 
 ## Run it

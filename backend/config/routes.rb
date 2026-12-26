@@ -9,7 +9,9 @@ Rails.application.routes.draw do
         get :export, on: :collection
         resources :bank_accounts, only: %i[ index create ]
       end
-      resources :employee_imports, only: :create
+      resources :employee_imports, only: :create do
+        get :sample, on: :collection
+      end
 
       resources :salary_raises, only: :create
 

@@ -76,6 +76,25 @@ class EmployeeImportTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 0, 2, 0 ], json.values_at("added", "updated", "unchanged", "error_count"), json["errors"].to_s
   end
 
+  test "the sample file uses the export's columns and can be uploaded as it is" do
+    api :get, "/api/v1/employee_imports/sample"
+    assert_response :success
+    sample = Roo::Spreadsheet.open(StringIO.new(response.body), extension: :xlsx)
+    assert_equal EmployeeSheet::COLUMNS.values, sample.row(1)
+
+    upload_file response.body, "employees-sample.xlsx", save: true
+    assert_equal [ 3, 0, true ], json.values_at("added", "error_count", "saved"), json["errors"].to_s
+  end
+
+  test "the sample file explains every column and lists the current choices" do
+    usa
+    api :get, "/api/v1/employee_imports/sample"
+    sample = Roo::Spreadsheet.open(StringIO.new(response.body), extension: :xlsx)
+
+    assert_equal EmployeeSheet::COLUMNS.values, sample.sheet("How to fill in").column(1)[1, EmployeeSheet::COLUMNS.size]
+    assert_equal [ "Country", "India", "United States" ], sample.sheet("Allowed values").column(1).compact
+  end
+
   test "export follows the filters" do
     create_employee(full_name: "Only Me", department: department("Sales"))
     create_employee

@@ -1,3 +1,4 @@
+import DownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
@@ -34,7 +35,12 @@ export function UploadDialog({ onClose }: { onClose: () => void }) {
       <DialogTitle>Upload employees</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 2 }}>
         <Typography>
-          To change many people at once, export them to Excel, edit the file and upload it here. Rows without an employee code are added as new people.
+          The file must use the same columns as the sample file. It also explains each column and lists the allowed values.
+        </Typography>
+        <Button href="/api/v1/employee_imports/sample" startIcon={<DownloadIcon />} sx={{ justifySelf: 'start' }}>Download sample file</Button>
+        <Typography component="ul" variant="body2" color="text.secondary" sx={{ m: 0, pl: 2.5 }}>
+          <li>To add people, leave the employee code empty.</li>
+          <li>To change people, export them to Excel, edit the file and upload it here.</li>
         </Typography>
         {!report?.saved && (
           <Button component="label" variant="outlined" disabled={upload.isPending} sx={{ justifySelf: 'start' }}>

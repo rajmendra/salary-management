@@ -64,3 +64,10 @@ test('the export link keeps the current filters', async () => {
   renderApp('/employees?country_id=1&page=2')
   expect(await screen.findByRole('link', { name: 'Export to Excel' })).toHaveAttribute('href', '/api/v1/employees/export?country_id=1')
 })
+
+test('the upload window offers the sample file', async () => {
+  fakeApi()
+  const user = renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Upload file' }))
+  expect(await screen.findByRole('link', { name: 'Download sample file' })).toHaveAttribute('href', '/api/v1/employee_imports/sample')
+})
