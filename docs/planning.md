@@ -19,7 +19,7 @@ A minimal yet usable salary management tool for the HR manager of an organizatio
 | Video demo | 3 to 4 minute walkthrough | Must |
 | Meaningful, fast, deterministic unit tests | Tests first for core rules; fixed dates and random seeds; coverage reported in CI | Must |
 | Incremental commits | Small commits, each one working | Must |
-| Planning, diagrams, trade-offs, performance | The `docs` folder | Must |
+| Planning, diagrams, prompts, trade-offs, performance | The `docs` folder | Must |
 
 ## Additions beyond the brief
 

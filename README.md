@@ -95,7 +95,7 @@ backend/app/services     Rules that write: pay changes, raises, uploads
 backend/app/controllers  Thin: check the login and input, then call one of the above
 frontend/src/pages       One file for each screen
 frontend/src/api         The only code that talks to the server
-docs                     Planning, architecture and performance
+docs                     Planning, architecture, performance and AI prompts
 ```
 
 ## Good to know
@@ -105,4 +105,12 @@ docs                     Planning, architecture and performance
 - **An old export overwrites newer changes.** The preview shows how many salaries would change, so check it before saving.
 - **There is one kind of user.** Roles, password reset and payroll are described as next steps in [the plan](docs/planning.md).
 
-More: [planning and trade-offs](docs/planning.md) · [architecture](docs/architecture.md) · [performance](docs/performance.md)
+## Documents
+
+| Document | What it covers |
+|---|---|
+| [Planning](docs/planning.md) | Requirements, decisions, trade-offs, assumptions and future work |
+| [Architecture](docs/architecture.md) ([PDF](docs/architecture.pdf)) | System, data model, security and growth |
+| [Performance](docs/performance.md) | Measured timings at 10,000 and 1 million employees |
+| [AI prompts](docs/ai-prompts.md) | How AI was used, and who decided what |
+| [Test results](docs/test-results.pdf) | Every test by name, from 26 December 2026 |
