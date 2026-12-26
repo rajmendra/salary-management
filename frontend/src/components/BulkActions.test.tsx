@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { fakeApi } from '../test/fakeApi'
+import { EMPLOYEE, fakeApi } from '../test/fakeApi'
 import { renderApp } from '../test/renderApp'
 
-const PREVIEW = { headcount: 3, totals: [{ currency: 'INR', headcount: 3, before: '3000', after: '3300' }] }
+const PREVIEW = { headcount: 3, inactive: 401, totals: [{ currency: 'INR', headcount: 3, before: '3000', after: '3300' }] }
 
 async function openRaise(path?: string) {
   const user = renderApp(path)
@@ -23,6 +23,28 @@ test('a raise is previewed, then approved for exactly the people shown', async (
   await user.click(within(dialog).getByRole('button', { name: 'Raise pay for 3 people' }))
   expect(await screen.findByText(/3 people now earn 10% more/)).toBeInTheDocument()
   expect(api.sent('POST /salary_raises')[1].body).toMatchObject({ filters: { department_id: '1' }, percent: '10', expected_headcount: 3 })
+})
+
+test('the preview says how many inactive employees are left out', async () => {
+  fakeApi({ 'POST /salary_raises': () => ({ body: PREVIEW }) })
+  const { dialog } = await openRaise()
+  expect(await within(dialog).findByText('401 inactive employees are not included.')).toBeInTheDocument()
+})
+
+test('the new salaries show in the list as soon as a raise is approved', async () => {
+  let salary = '1200000'
+  fakeApi({
+    'GET /employees': () => ({ body: { employees: [{ ...EMPLOYEE, salary }], meta: { total: 1, page: 1, per_page: 25 } } }),
+    'POST /salary_raises': ({ body }) => {
+      if (!('expected_headcount' in (body as object))) return { body: PREVIEW }
+      salary = '1320000'
+      return { body: { headcount: 3 } }
+    },
+  })
+  const { user, dialog } = await openRaise()
+  await user.click(await within(dialog).findByRole('button', { name: /Raise pay for/ }))
+  await screen.findByText(/now earn 10% more/)
+  expect(screen.getByText('₹1,320,000')).toBeInTheDocument()
 })
 
 test('changing the percentage discards the old preview', async () => {

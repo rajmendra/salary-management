@@ -13,6 +13,14 @@ class SalaryRaisesTest < ActionDispatch::IntegrationTest
     assert_equal 0, SalaryChange.count
   end
 
+  test "the preview says how many matching people are inactive and so left out" do
+    create_employees(1_000, 2_000)
+    create_employee(status: "inactive")
+    create_employee(status: "inactive", country: usa)
+    raise_pay(percent: 10, filters: { country_id: country.id })
+    assert_equal [ 2, 1 ], json.values_at("headcount", "inactive")
+  end
+
   test "raises pay for matching active employees and writes their history" do
     raised = create_employee(salary: "1000.55", department: department("Sales"))
     others = [ create_employee(salary: 1_000), create_employee(salary: 1_000, department: department("Sales"), status: "inactive") ]

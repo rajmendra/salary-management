@@ -25,6 +25,7 @@ class BulkRaise
 
     {
       headcount: rows.sum { |row| row[1] },
+      inactive: scope.where.not(status: "active").count,
       totals: rows.map { |currency, headcount, before, after| { currency:, headcount:, before:, after: } }
     }
   end

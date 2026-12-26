@@ -56,11 +56,15 @@ export const useEmployee = (id: string) =>
     queryFn: async () => (await request<{ employee: EmployeeDetail }>('GET', `/employees/${id}`)).employee,
   })
 
-// Any change to an employee can move the lists and the insights, so both are refetched.
+// Any change to an employee can move the lists and the insights, so both are loaded again.
 export function useRefreshSalaryData() {
   const client = useQueryClient()
-  return () =>
-    Promise.all([client.invalidateQueries({ queryKey: ['employees'] }), client.invalidateQueries({ queryKey: ['insights'] })])
+  return () => {
+    // Forget pages that are not open, so they never show old pay for a moment before refreshing.
+    client.removeQueries({ queryKey: ['insights'], type: 'inactive' })
+    client.removeQueries({ queryKey: ['employees'], type: 'inactive' })
+    return client.invalidateQueries({ queryKey: ['employees'] })
+  }
 }
 
 export function useSaveEmployee(id?: number) {

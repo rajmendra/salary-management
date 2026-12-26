@@ -107,7 +107,7 @@ export type OverdueReview = {
   unchanged_since: string
 }
 
-export type RaisePreview = { headcount: number; totals: { currency: string; headcount: number; before: string; after: string }[] }
+export type RaisePreview = { headcount: number; inactive: number; totals: { currency: string; headcount: number; before: string; after: string }[] }
 
 export type ImportReport = {
   saved: boolean

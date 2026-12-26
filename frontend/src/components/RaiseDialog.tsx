@@ -68,6 +68,9 @@ export function RaiseDialog({ query, onClose }: { query: EmployeeQuery; onClose:
                   <li key={currency}>{people(headcount)}: {money(before, currency)} to {money(after, currency)}</li>
                 ))}
               </ul>
+              {preview.data.inactive > 0 && (
+                <p style={{ margin: '8px 0 0' }}>{count(preview.data.inactive)} inactive {preview.data.inactive === 1 ? 'employee is' : 'employees are'} not included.</p>
+              )}
             </Alert>
           )}
           <ErrorMessage error={preview.error ?? apply.error} />
