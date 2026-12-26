@@ -16,6 +16,11 @@ Rails.application.routes.draw do
       resources :salary_raises, only: :create
 
       get "insights/countries" => "insights#countries"
+      scope "insights", controller: :insights do
+        get :overview
+        get :outliers
+        get :overdue_reviews
+      end
       scope "insights/countries/:country_id", controller: :insights do
         get :summary
         get :job_titles

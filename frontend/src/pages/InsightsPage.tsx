@@ -1,19 +1,14 @@
 import Box from '@mui/material/Box'
-import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
-import { Link as RouterLink, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useCountryHeadcounts, useCountrySummary, useJobTitleFigures, useOutliers, useOverdueReviews } from '../api/hooks'
 import type { Figures } from '../api/types'
+import { AllCountries } from '../components/AllCountries'
 import { DistributionChart } from '../components/DistributionChart'
 import { ErrorMessage, Loading } from '../components/Feedback'
 import { FiguresTable } from '../components/FiguresTable'
+import { PeopleSection } from '../components/PeopleSection'
 import { Section } from '../components/Section'
 import { SelectField } from '../components/SelectField'
 import { count, date, money } from '../format'
@@ -25,25 +20,29 @@ export function InsightsPage() {
   if (error) return <ErrorMessage error={error} />
   if (!countries) return <Loading />
 
-  // Start with the country that has the most people.
-  const largest = countries.reduce((a, b) => (b.headcount > a.headcount ? b : a), countries[0])
-  const country = countries.find(({ id }) => String(id) === params.get('country_id')) ?? largest
-  if (!country) return <Typography>No countries yet.</Typography>
+  const country = countries.find(({ id }) => String(id) === params.get('country_id'))
 
   return (
     <>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
         <div>
           <Typography variant="h1">Salary insights</Typography>
-          <Typography color="text.secondary">Active employees only. All amounts are in {country.currency}, before tax.</Typography>
+          <Typography color="text.secondary">
+            Active employees only, before tax. {country ? `All amounts are in ${country.currency}.` : 'Currencies are never added together.'}
+          </Typography>
         </div>
         <SelectField
-          label="Country" value={String(country.id)} sx={{ minWidth: 260 }}
+          label="Country" value={country ? String(country.id) : ''} anyLabel="All countries" sx={{ minWidth: 260 }}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
           choices={countries.map(({ id, name, headcount }) => ({ value: id, name: `${name} (${count(headcount)})` }))}
-          onChange={(value) => setParams({ country_id: value })}
+          onChange={(value) => setParams(value ? { country_id: value } : {})}
         />
       </Box>
-      <CountryInsights countryId={country.id} countryName={country.name} />
+      <Box sx={{ display: 'grid', gap: 2 }}>
+        {country ? <CountryInsights countryId={country.id} countryName={country.name} /> : <AllCountries />}
+        <OutlierSection countryId={country?.id} />
+        <OverdueSection countryId={country?.id} />
+      </Box>
     </>
   )
 }
@@ -56,7 +55,7 @@ function CountryInsights({ countryId, countryName }: { countryId: number; countr
   if (data.summary.headcount === 0) return <Paper sx={{ p: 4 }}>There are no active employees in {countryName}.</Paper>
 
   return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
+    <>
       <FigureTiles figures={data.summary} currency={data.currency} />
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: '1fr 1fr' } }}>
         <Section title="Salary distribution" note="How many people are paid in each range">
@@ -67,9 +66,7 @@ function CountryInsights({ countryId, countryName }: { countryId: number; countr
         </Section>
       </Box>
       <JobTitleSection countryId={countryId} />
-      <OutlierSection countryId={countryId} />
-      <OverdueSection countryId={countryId} />
-    </Box>
+    </>
   )
 }
 
@@ -120,79 +117,27 @@ function JobTitleSection({ countryId }: { countryId: number }) {
   )
 }
 
-function OutlierSection({ countryId }: { countryId: number }) {
+function OutlierSection({ countryId }: { countryId?: number }) {
   const { data, error } = useOutliers(countryId)
-
   return (
-    <Section title="Unusual pay" note="More than 25% above or below the median for the same job title, in groups of five or more">
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <Typography>Nobody is far from the median.</Typography>}
-      {data && data.total > 0 && (
-        <>
-          <TableContainer sx={{ maxHeight: 420 }}>
-            <Table size="small" stickyHeader>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Name</TableCell><TableCell>Job title</TableCell>
-                  <TableCell align="right">Salary</TableCell><TableCell align="right">Median</TableCell><TableCell align="right">Difference</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {data.employees.map((person) => (
-                  <TableRow key={person.id}>
-                    <TableCell><Link component={RouterLink} to={`/employees/${person.id}`} underline="hover">{person.full_name}</Link></TableCell>
-                    <TableCell>{person.job_title}</TableCell>
-                    <TableCell align="right">{money(person.salary, data.currency)}</TableCell>
-                    <TableCell align="right">{money(person.median, data.currency)}</TableCell>
-                    <TableCell align="right">{Math.abs(person.percent_from_median)}% {person.percent_from_median > 0 ? 'above' : 'below'}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-          {data.total > data.employees.length && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Showing the {data.employees.length} largest differences of {count(data.total)}.</Typography>
-          )}
-        </>
-      )}
-    </Section>
+    <PeopleSection
+      title="Unusual pay" note="More than 25% above or below the median for the same job title and country, in groups of five or more. Largest difference first."
+      empty="Nobody is far from the median." showCountry={!countryId} data={data} error={error}
+      columns={[
+        { name: 'Median', value: (person) => money(person.median, person.currency) },
+        { name: 'Difference', value: ({ percent_from_median: percent }) => `${Math.abs(percent)}% ${percent > 0 ? 'above' : 'below'}` },
+      ]}
+    />
   )
 }
 
-function OverdueSection({ countryId }: { countryId: number }) {
+function OverdueSection({ countryId }: { countryId?: number }) {
   const { data, error } = useOverdueReviews(countryId)
-
   return (
-    <Section title="No raise for a year or more" note="Counted from the last raise, or from the hire date if there has been none. Longest wait first.">
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <Typography>Everyone has had a raise or joined within the last year.</Typography>}
-      {data && data.total > 0 && (
-        <>
-          <TableContainer sx={{ maxHeight: 420 }}>
-            <Table size="small" stickyHeader>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Name</TableCell><TableCell>Job title</TableCell>
-                  <TableCell align="right">Salary</TableCell><TableCell align="right">Unchanged since</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {data.employees.map((person) => (
-                  <TableRow key={person.id}>
-                    <TableCell><Link component={RouterLink} to={`/employees/${person.id}`} underline="hover">{person.full_name}</Link></TableCell>
-                    <TableCell>{person.job_title}</TableCell>
-                    <TableCell align="right">{money(person.salary, data.currency)}</TableCell>
-                    <TableCell align="right">{date(person.unchanged_since)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-          {data.total > data.employees.length && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Showing the first {data.employees.length} of {count(data.total)}.</Typography>
-          )}
-        </>
-      )}
-    </Section>
+    <PeopleSection
+      title="No raise for a year or more" note="Counted from the last raise, or from the hire date if there has been none. Longest wait first."
+      empty="Everyone has had a raise or joined within the last year." showCountry={!countryId} data={data} error={error}
+      columns={[{ name: 'Unchanged since', value: (person) => date(person.unchanged_since) }]}
+    />
   )
 }

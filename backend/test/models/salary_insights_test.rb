@@ -85,6 +85,39 @@ class SalaryInsightsTest < ActiveSupport::TestCase
     assert_equal 2, overdue[:total]
   end
 
+  test "all countries stay side by side, each in its own currency" do
+    create_employees(100, 300)
+    create_employee(salary: 50, country: usa)
+    create_employee(salary: 900, country: usa, status: "inactive")
+
+    rows = SalaryInsights.new.by_country
+    assert_equal [ [ "India", "INR", 2, 200 ], [ "United States", "USD", 1, 50 ] ],
+      rows.map { |r| r.values_at(:name, :currency, :headcount, :average) }
+  end
+
+  test "counts people in a department across countries" do
+    create_employee(department: department("Sales"))
+    create_employee(department: department("Sales"), country: usa)
+    assert_equal [ [ "Sales", 2 ] ], SalaryInsights.new.headcount_by_department.map { |r| r.values_at(:name, :headcount) }
+  end
+
+  test "across all countries, people are still compared only with their own country" do
+    create_employees(1_000, 1_000, 1_000, 1_000, 1_000)
+    create_employees(10, 10, 10, 10, country: usa)
+    high = create_employee(salary: 20, country: usa)
+
+    outliers = SalaryInsights.new.outliers
+    assert_equal [ [ high.id, "United States", "USD", 100 ] ],
+      outliers[:employees].map { |e| e.values_at(:id, :country, :currency, :percent_from_median) }
+  end
+
+  test "overdue reviews cover all countries when none is chosen" do
+    create_employee(hired_on: Date.new(2020, 1, 1))
+    create_employee(hired_on: Date.new(2021, 1, 1), country: usa)
+    assert_equal [ "India", "United States" ], SalaryInsights.new.overdue_reviews[:employees].map { |e| e[:country] }
+    assert_equal 1, SalaryInsights.new(usa).overdue_reviews[:total]
+  end
+
   private
 
   def change_salary(employee, old_salary, new_salary, created_at)

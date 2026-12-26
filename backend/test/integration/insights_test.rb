@@ -34,6 +34,16 @@ class InsightsTest < ActionDispatch::IntegrationTest
     assert_equal 1, json["total"]
   end
 
+  test "returns all countries without a combined pay total" do
+    create_employee(salary: 100)
+    create_employee(salary: 200, country: usa)
+    api :get, "/api/v1/insights/overview"
+
+    assert_response :success
+    assert_equal [ %w[ INR 100.0 ], %w[ USD 200.0 ] ], json["countries"].map { |c| c.values_at("currency", "average") }
+    assert_equal %w[ countries departments ], json.keys.sort
+  end
+
   test "answers not found for an unknown country and 401 when logged out" do
     api :get, "/api/v1/insights/countries/0/summary"
     assert_response :not_found

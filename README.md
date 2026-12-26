@@ -12,6 +12,7 @@ All people, salaries and accounts are generated. The free host sleeps when idle,
 | Area | Features |
 |---|---|
 | Employees | Add, view, edit and delete; search, filters, sorting and paging |
+| Insights for all countries | Every country side by side in its own currency; people by department |
 | Insights by country | Minimum, maximum, average and median salary; headcount; monthly cost; distribution; departments |
 | Insights by job title | Average, median and range for a job title in a country |
 | Pay to look at | People paid far from the median for their job, and people with no raise for a year |
@@ -99,7 +100,7 @@ docs                     Planning, architecture and performance
 
 ## Good to know
 
-- **Currencies are never mixed.** Every figure belongs to one country, and sorting by salary needs a country filter.
+- **Currencies are never mixed.** Every amount belongs to one country, even in the all-countries view, and sorting by salary needs a country filter.
 - **Part-time salaries count as entered.** Compare full-time equivalents if that matters.
 - **An old export overwrites newer changes.** The preview shows how many salaries would change, so check it before saving.
 - **There is one kind of user.** Roles, password reset and payroll are described as next steps in [the plan](docs/planning.md).

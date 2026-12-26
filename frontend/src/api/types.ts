@@ -75,6 +75,8 @@ export type Figures = {
 }
 
 export type GroupFigures = Option & Figures
+export type CountryFigures = GroupFigures & { currency: string }
+export type Overview = { countries: CountryFigures[]; departments: (Option & { headcount: number })[] }
 export type Bucket = { from: string; to: string; headcount: number }
 
 export type CountrySummary = {
@@ -88,12 +90,22 @@ export type Outlier = {
   id: number
   full_name: string
   job_title: string
+  country: string
+  currency: string
   salary: string
   median: string
   percent_from_median: number
 }
 
-export type OverdueReview = { id: number; full_name: string; job_title: string; salary: string; unchanged_since: string }
+export type OverdueReview = {
+  id: number
+  full_name: string
+  job_title: string
+  country: string
+  currency: string
+  salary: string
+  unchanged_since: string
+}
 
 export type RaisePreview = { headcount: number; totals: { currency: string; headcount: number; before: string; after: string }[] }
 

@@ -5,6 +5,11 @@ class Api::V1::InsightsController < ApplicationController
     render json: { countries: SalaryInsights.headcount_by_country }
   end
 
+  # Every country side by side.
+  def overview
+    render json: { countries: @insights.by_country, departments: @insights.headcount_by_department }
+  end
+
   def summary
     render json: {
       currency: @country.currency_code,
@@ -19,17 +24,17 @@ class Api::V1::InsightsController < ApplicationController
   end
 
   def outliers
-    render json: { currency: @country.currency_code, **@insights.outliers }
+    render json: @insights.outliers
   end
 
   def overdue_reviews
-    render json: { currency: @country.currency_code, **@insights.overdue_reviews }
+    render json: @insights.overdue_reviews
   end
 
   private
 
   def set_insights
-    @country = Country.find(params[:country_id])
+    @country = Country.find(params[:country_id]) if params[:country_id]
     @insights = SalaryInsights.new(@country)
   end
 end

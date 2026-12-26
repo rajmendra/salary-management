@@ -60,6 +60,9 @@ Work runs in priority order. If time runs short, extras are cut first.
 - A move to a country with another currency counts as a pay change, even if the number stays the same.
 - A group raise stops if the number of people differs from the preview that HR approved.
 
+## Insights across all countries
+The insights page opens on every country side by side. People are counted across countries, but pay is never totalled, because that would add up different currencies. A single total would need exchange rates with a date and a source, which is a possible next step.
+
 ## Assumptions
 - Salary is annual and before tax, in the country's currency.
 - Each employee has one country, department and job title.

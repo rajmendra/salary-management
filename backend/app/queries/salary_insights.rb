@@ -1,4 +1,5 @@
-# Salary figures for the active employees of one country, so there is always one currency.
+# Salary figures for active employees, in one country or in all of them.
+# Amounts are only ever combined within a country, so currencies never mix.
 # PostgreSQL does the calculations. Ruby never loads the employees.
 class SalaryInsights
   OUTLIER_PERCENT = 25
@@ -21,12 +22,27 @@ class SalaryInsights
       .map { |id, name, currency, headcount| { id:, name:, currency:, headcount: } }
   end
 
-  def initialize(country)
+  # Leave the country out to cover every country.
+  def initialize(country = nil)
     @country = country
   end
 
   def summary
     FIGURES.keys.zip(employees.pick(*figures)).to_h
+  end
+
+  # One row for each country, each in its own currency.
+  def by_country
+    employees.joins(:country).group("countries.id").order("countries.name")
+      .pluck("countries.id", "countries.name", "countries.currency_code", *figures)
+      .map { |id, name, currency, *values| { id:, name:, currency:, **FIGURES.keys.zip(values).to_h } }
+  end
+
+  # People can be counted across countries. Their pay cannot be added up.
+  def headcount_by_department
+    employees.joins(:department).group("departments.id").order("departments.name")
+      .pluck("departments.id", "departments.name", Arel.sql("COUNT(*)"))
+      .map { |id, name, headcount| { id:, name:, headcount: } }
   end
 
   def by_job_title = grouped_by(:job_title)
@@ -48,24 +64,26 @@ class SalaryInsights
     end
   end
 
-  # People paid far from the median of others with the same job title in this country.
+  # People paid far from the median of others with the same job title in the same country.
   def outliers
-    rows = select_all(<<~SQL, country: @country.id, group_size: MIN_GROUP_SIZE, percent: OUTLIER_PERCENT, limit: LIST_LIMIT)
+    rows = select_all(<<~SQL, group_size: MIN_GROUP_SIZE, percent: OUTLIER_PERCENT, limit: LIST_LIMIT)
       WITH medians AS (
-        SELECT job_title_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)::numeric AS median
+        SELECT country_id, job_title_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)::numeric AS median
         FROM employees
-        WHERE country_id = :country AND status = 'active'
-        GROUP BY job_title_id
+        WHERE status = 'active' #{in_country}
+        GROUP BY country_id, job_title_id
         HAVING COUNT(*) >= :group_size
       ), compared AS (
-        SELECT e.id, e.full_name, e.employee_code, t.name AS job_title, e.salary, ROUND(m.median, 2) AS median,
+        SELECT e.id, e.full_name, e.employee_code, t.name AS job_title, c.name AS country, c.currency_code AS currency,
+               e.salary, ROUND(m.median, 2) AS median,
                (e.salary / m.median - 1) * 100 AS difference
         FROM employees e
-        JOIN medians m USING (job_title_id)
+        JOIN medians m USING (country_id, job_title_id)
         JOIN job_titles t ON t.id = e.job_title_id
-        WHERE e.country_id = :country AND e.status = 'active'
+        JOIN countries c ON c.id = e.country_id
+        WHERE e.status = 'active' #{in_country}
       )
-      SELECT id, full_name, employee_code, job_title, salary, median,
+      SELECT id, full_name, employee_code, job_title, country, currency, salary, median,
              ROUND(difference)::integer AS percent_from_median, COUNT(*) OVER () AS total
       FROM compared
       WHERE ABS(difference) > :percent
@@ -78,16 +96,17 @@ class SalaryInsights
 
   # People with no raise for a year or more, counting from the day they were hired.
   def overdue_reviews
-    rows = select_all(<<~SQL, country: @country.id, cutoff: REVIEW_AFTER.ago.to_date, limit: LIST_LIMIT)
-      SELECT e.id, e.full_name, t.name AS job_title, e.salary,
+    rows = select_all(<<~SQL, cutoff: REVIEW_AFTER.ago.to_date, limit: LIST_LIMIT)
+      SELECT e.id, e.full_name, t.name AS job_title, c.name AS country, c.currency_code AS currency, e.salary,
              GREATEST(e.hired_on, last_raise.on_date) AS unchanged_since, COUNT(*) OVER () AS total
       FROM employees e
       JOIN job_titles t ON t.id = e.job_title_id
+      JOIN countries c ON c.id = e.country_id
       LEFT JOIN LATERAL (
         SELECT MAX(created_at)::date AS on_date FROM salary_changes
         WHERE employee_id = e.id AND new_salary > old_salary AND new_currency = old_currency
       ) last_raise ON true
-      WHERE e.country_id = :country AND e.status = 'active' AND GREATEST(e.hired_on, last_raise.on_date) <= :cutoff
+      WHERE e.status = 'active' #{in_country} AND GREATEST(e.hired_on, last_raise.on_date) <= :cutoff
       ORDER BY unchanged_since, e.id
       LIMIT :limit
     SQL
@@ -100,7 +119,10 @@ class SalaryInsights
   # The query counts every match before the limit, and repeats that total on each row.
   def listed(rows) = { total: rows.first&.fetch(:total) || 0, employees: rows.map { |row| row.except(:total) } }
 
-  def employees = Employee.active.where(country: @country)
+  def employees = @country ? Employee.active.where(country: @country) : Employee.active
+
+  # Only the employees table has a country_id where this is used.
+  def in_country = @country ? Employee.sanitize_sql([ "AND country_id = ?", @country.id ]) : ""
 
   def figures = FIGURES.values.map { |sql| Arel.sql(sql) }
 

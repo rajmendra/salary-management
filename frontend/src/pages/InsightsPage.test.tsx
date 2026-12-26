@@ -14,16 +14,18 @@ const insights = {
   }),
   'GET /insights/countries/1/job_titles': () => ({ body: { currency: 'INR', job_titles: titles } }),
   'GET /insights/countries/1/outliers': () => ({
-    body: { currency: 'INR', total: 1, employees: [{ id: 7, full_name: 'Asha Rao', job_title: 'Software Engineer', salary: '900000', median: '350000', percent_from_median: 157 }] },
+    body: { total: 1, employees: [{ id: 7, full_name: 'Asha Rao', job_title: 'Software Engineer', country: 'India', currency: 'INR', salary: '900000', median: '350000', percent_from_median: 157 }] },
   }),
+  'GET /insights/countries/2/outliers': () => ({ body: { total: 0, employees: [] } }),
+  'GET /insights/countries/2/overdue_reviews': () => ({ body: { total: 0, employees: [] } }),
   'GET /insights/countries/1/overdue_reviews': () => ({
-    body: { currency: 'INR', total: 80, employees: [{ id: 8, full_name: 'Ben Cole', job_title: 'Data Analyst', salary: '300000', unchanged_since: '2023-05-02' }] },
+    body: { total: 80, employees: [{ id: 8, full_name: 'Ben Cole', job_title: 'Data Analyst', country: 'India', currency: 'INR', salary: '300000', unchanged_since: '2023-05-02' }] },
   }),
 }
 
-test('opens on the largest country with its minimum, average and maximum', async () => {
+test('shows the minimum, average and maximum for a country', async () => {
   fakeApi(insights)
-  renderApp('/insights')
+  renderApp('/insights?country_id=1')
   const term = async (name: string) => (await screen.findByText(name, { selector: 'dt' })).nextSibling
   expect(await term('Minimum')).toHaveTextContent('₹100,000')
   expect(await term('Average')).toHaveTextContent('₹400,000')
@@ -32,7 +34,7 @@ test('opens on the largest country with its minimum, average and maximum', async
 
 test('shows the average for the chosen job title', async () => {
   fakeApi(insights)
-  const user = renderApp('/insights')
+  const user = renderApp('/insights?country_id=1')
   const section = await screen.findByRole('region', { name: 'Pay by job title' })
   await within(section).findByText('Software Engineer')
   await user.click(within(section).getByRole('combobox', { name: 'Job title' }))
@@ -42,13 +44,13 @@ test('shows the average for the chosen job title', async () => {
 
 test('describes each bar of the distribution in words', async () => {
   fakeApi(insights)
-  renderApp('/insights')
+  renderApp('/insights?country_id=1')
   expect(await screen.findByLabelText('₹100K to ₹500K: 4 employees')).toBeInTheDocument()
 })
 
 test('lists unusual pay with its direction', async () => {
   fakeApi(insights)
-  renderApp('/insights')
+  renderApp('/insights?country_id=1')
   expect(await screen.findByText('157% above')).toBeInTheDocument()
 })
 
@@ -60,7 +62,42 @@ test('says when a country has nobody', async () => {
 
 test('lists people waiting for a raise and says how many are not shown', async () => {
   fakeApi(insights)
-  renderApp('/insights')
+  renderApp('/insights?country_id=1')
   expect(await screen.findByText('2 May 2023')).toBeInTheDocument()
   expect(screen.getByText('Showing the first 1 of 80.')).toBeInTheDocument()
+})
+
+const everyCountry = {
+  ...insights,
+  'GET /insights/overview': () => ({
+    body: {
+      countries: [{ id: 1, name: 'India', currency: 'INR', ...figures }, { id: 2, name: 'United States', currency: 'USD', ...figures, headcount: 2, average: '90000' }],
+      departments: [{ id: 1, name: 'Engineering', headcount: 6 }, { id: 2, name: 'Sales', headcount: 2 }],
+    },
+  }),
+  'GET /insights/outliers': insights['GET /insights/countries/1/outliers'],
+  'GET /insights/overdue_reviews': insights['GET /insights/countries/1/overdue_reviews'],
+}
+
+test('opens on all countries, each in its own currency, with people added up', async () => {
+  fakeApi(everyCountry)
+  renderApp('/insights')
+  const section = await screen.findByRole('region', { name: '8 people in 2 countries' })
+  expect(within(within(section).getByRole('row', { name: /India/ })).getByText('₹400,000')).toBeInTheDocument()
+  expect(within(within(section).getByRole('row', { name: /United States/ })).getByText('$90,000')).toBeInTheDocument()
+  expect(screen.getByText('2 (25.0%)')).toBeInTheDocument()
+})
+
+test('lists of people name the country when all countries are shown', async () => {
+  fakeApi(everyCountry)
+  renderApp('/insights')
+  const section = await screen.findByRole('region', { name: 'Unusual pay' })
+  expect(await within(section).findByRole('columnheader', { name: 'Country' })).toBeInTheDocument()
+})
+
+test('choosing a country in the table opens its details', async () => {
+  fakeApi(everyCountry)
+  const user = renderApp('/insights')
+  await user.click(await screen.findByRole('link', { name: 'India' }))
+  expect(await screen.findByRole('region', { name: 'Salary distribution' })).toBeInTheDocument()
 })

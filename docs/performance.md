@@ -14,10 +14,13 @@ Middle value of seven runs, with the Rails query cache off. The largest country 
 | Country summary | 4 ms | 95 ms |
 | Salary distribution | 8 ms | 107 ms |
 | Job title figures | 6 ms | 109 ms |
-| Pay outliers | 6 ms | 643 ms |
-| Overdue reviews | 8 ms | 762 ms |
+| Pay outliers, one country | 6 ms | 643 ms |
+| Overdue reviews, one country | 8 ms | 762 ms |
+| All countries side by side | 14 ms | 458 ms |
+| Pay outliers, all countries | 13 ms | 1,823 ms |
+| Overdue reviews, all countries | 20 ms | 1,804 ms |
 
-Everything stays under a second at 100 times the required size. Outliers and overdue reviews would be the first to precompute.
+At the required size, everything answers in under 50 ms. At 100 times that size, all but two stay under a second. Those two read every active employee, so they would be the first to precompute.
 
 **What makes the difference**
 - An index on country, job title and salary that holds only active employees

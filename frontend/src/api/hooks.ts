@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ApiError, request, withQuery } from './client'
 import type {
   BankAccount, BankAccountInput, CountrySummary, EmployeeDetail, EmployeeInput, EmployeePage, EmployeeQuery, GroupFigures, ImportReport,
-  Option, Outlier, OverdueReview, RaisePreview, ReferenceData, User,
+  Option, Outlier, OverdueReview, Overview, RaisePreview, ReferenceData, User,
 } from './types'
 
 export function useCurrentUser() {
@@ -91,19 +91,19 @@ export const useCountryHeadcounts = () =>
       (await request<{ countries: (Option & { currency: string; headcount: number })[] }>('GET', '/insights/countries')).countries,
   })
 
+// Undefined means every country.
 function useInsight<T>(countryId: number | undefined, name: string) {
   return useQuery({
-    queryKey: ['insights', countryId, name],
-    queryFn: () => request<T>('GET', `/insights/countries/${countryId}/${name}`),
-    enabled: countryId !== undefined,
+    queryKey: ['insights', countryId ?? 'all', name],
+    queryFn: () => request<T>('GET', countryId ? `/insights/countries/${countryId}/${name}` : `/insights/${name}`),
   })
 }
 
-export const useCountrySummary = (id?: number) => useInsight<CountrySummary>(id, 'summary')
-export const useJobTitleFigures = (id?: number) => useInsight<{ currency: string; job_titles: GroupFigures[] }>(id, 'job_titles')
-export const useOutliers = (id?: number) => useInsight<{ currency: string; total: number; employees: Outlier[] }>(id, 'outliers')
-export const useOverdueReviews = (id?: number) =>
-  useInsight<{ currency: string; total: number; employees: OverdueReview[] }>(id, 'overdue_reviews')
+export const useOverview = () => useInsight<Overview>(undefined, 'overview')
+export const useCountrySummary = (id: number) => useInsight<CountrySummary>(id, 'summary')
+export const useJobTitleFigures = (id: number) => useInsight<{ currency: string; job_titles: GroupFigures[] }>(id, 'job_titles')
+export const useOutliers = (id?: number) => useInsight<{ total: number; employees: Outlier[] }>(id, 'outliers')
+export const useOverdueReviews = (id?: number) => useInsight<{ total: number; employees: OverdueReview[] }>(id, 'overdue_reviews')
 
 type RaiseInput = { filters: EmployeeQuery; percent: string; reason: string }
 

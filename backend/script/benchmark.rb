@@ -22,7 +22,10 @@ checks = {
   "Salary distribution" => -> { insights.distribution },
   "Job title figures" => -> { insights.by_job_title },
   "Pay outliers" => -> { insights.outliers },
-  "Overdue reviews" => -> { insights.overdue_reviews }
+  "Overdue reviews" => -> { insights.overdue_reviews },
+  "All countries" => -> { SalaryInsights.new.then { |all| [ all.by_country, all.headcount_by_department ] } },
+  "All countries: outliers" => -> { SalaryInsights.new.outliers },
+  "All countries: overdue" => -> { SalaryInsights.new.overdue_reviews }
 }
 
 puts "#{Employee.count} employees, #{country.name} is the largest country"
