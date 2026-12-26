@@ -1,0 +1,31 @@
+class Api::V1::InsightsController < ApplicationController
+  before_action :set_insights, except: :countries
+
+  def countries
+    render json: { countries: SalaryInsights.headcount_by_country }
+  end
+
+  def summary
+    render json: {
+      currency: @country.currency_code,
+      summary: @insights.summary,
+      distribution: @insights.distribution,
+      departments: @insights.by_department
+    }
+  end
+
+  def job_titles
+    render json: { currency: @country.currency_code, job_titles: @insights.by_job_title }
+  end
+
+  def outliers
+    render json: { currency: @country.currency_code, **@insights.outliers }
+  end
+
+  private
+
+  def set_insights
+    @country = Country.find(params[:country_id])
+    @insights = SalaryInsights.new(@country)
+  end
+end

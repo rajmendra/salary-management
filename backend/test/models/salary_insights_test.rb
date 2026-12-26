@@ -1,0 +1,76 @@
+require "test_helper"
+
+class SalaryInsightsTest < ActiveSupport::TestCase
+  test "summarises active salaries in one country" do
+    create_employees(100, 200, 600)
+    create_employee(salary: 9_999, status: "inactive")
+    create_employee(salary: 5_000, country: usa)
+
+    summary = SalaryInsights.new(country).summary
+
+    assert_equal 3, summary[:headcount]
+    assert_equal [ 100, 600, 300, 200 ], summary.values_at(:minimum, :maximum, :average, :median)
+    assert_equal 75, summary[:monthly_cost]
+  end
+
+  test "the median of an even group is the middle of the two central salaries" do
+    create_employees(100, 200, 400, 1_000)
+    assert_equal 300, SalaryInsights.new(country).summary[:median]
+  end
+
+  test "an empty country has no figures rather than zeros" do
+    summary = SalaryInsights.new(country).summary
+    assert_equal 0, summary[:headcount]
+    assert_nil summary[:average]
+  end
+
+  test "gives figures for each job title, limited to the country" do
+    create_employees(100, 300, job_title: job_title("Analyst"))
+    create_employee(salary: 900, job_title: job_title("Manager"))
+    create_employee(salary: 50_000, job_title: job_title("Analyst"), country: usa)
+
+    rows = SalaryInsights.new(country).by_job_title
+    assert_equal [ [ "Analyst", 2, 200 ], [ "Manager", 1, 900 ] ], rows.map { |r| r.values_at(:name, :headcount, :average) }
+  end
+
+  test "gives headcount and monthly cost for each department" do
+    create_employees(1_200, 2_400, department: department("Sales"))
+    create_employee(salary: 12_000, department: department("Finance"))
+
+    rows = SalaryInsights.new(country).by_department
+    assert_equal [ [ "Finance", 1, 1_000 ], [ "Sales", 2, 300 ] ], rows.map { |r| r.values_at(:name, :headcount, :monthly_cost) }
+  end
+
+  test "distribution covers every salary once, including the highest" do
+    create_employees(*(1..20).map { |n| n * 100 })
+    buckets = SalaryInsights.new(country).distribution(buckets: 4)
+
+    assert_equal 4, buckets.size
+    assert_equal 20, buckets.sum { |b| b[:headcount] }
+    assert_equal [ 100, 2_000 ], [ buckets.first[:from], buckets.last[:to] ]
+  end
+
+  test "distribution shows empty ranges and copes with identical salaries" do
+    create_employees(100, 100, 1_000)
+    assert_equal [ 2, 0, 1 ], SalaryInsights.new(country).distribution(buckets: 3).map { |b| b[:headcount] }
+
+    create_employees(500, 500, country: usa)
+    assert_equal [ 2 ], SalaryInsights.new(usa).distribution.map { |b| b[:headcount] }
+  end
+
+  test "flags people more than 25% from the median of their job title" do
+    create_employees(100, 100, 100, 100, 125)
+    high = create_employee(salary: 200, full_name: "High")
+    low = create_employee(salary: 70, full_name: "Low")
+
+    outliers = SalaryInsights.new(country).outliers
+    assert_equal [ high.id, low.id ], outliers[:employees].map { |e| e[:id] }
+    assert_equal [ 100, -30 ], outliers[:employees].map { |e| e[:percent_from_median] }
+    assert_equal 2, outliers[:total]
+  end
+
+  test "does not flag anyone in a group too small to have a meaningful median" do
+    create_employees(100, 100, 100, 900)
+    assert_empty SalaryInsights.new(country).outliers[:employees]
+  end
+end
