@@ -37,9 +37,19 @@ class AuditLogTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "moving country keeps both currencies" do
+  test "an edit to every field records every field" do
+    api :patch, "/api/v1/employees/#{@employee.id}", params: { salary_change_reason: "Reorganisation", employee: {
+      full_name: "Priya Rao", email: "rao@example.com", country_id: usa.id, department_id: department("Sales").id, job_title_id: job_title("Analyst").id,
+      salary: 90_000, employment_type: "contract", status: "inactive", hired_on: "2024-01-01"
+    } }
+    assert_equal AuditRecord::FIELDS.map { |field| field.delete_suffix("_id") }.sort, last_event("employee_updated").dig("details", "changes").keys.sort
+  end
+
+  test "moving country records the salary too, because the same number is worth something else" do
     api :patch, "/api/v1/employees/#{@employee.id}", params: { employee: { country_id: usa.id }, salary_change_reason: "Relocated" }
-    assert_equal %w[ INR USD ], last_event("employee_updated").dig("details", "currencies")
+    details = last_event("employee_updated")["details"]
+    assert_equal %w[ INR USD ], details["currencies"]
+    assert_equal({ "country" => [ "India", "United States" ], "salary" => [ "1000.0", "1000.0" ] }, details["changes"])
   end
 
   test "adding and deleting keep the full record, which outlives the employee" do

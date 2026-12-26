@@ -96,6 +96,10 @@ This is the working conversation between the developer and an AI assistant (Clau
 
 **Claude:** Done, with a clear message when a limit is reached. Export was a plain link that would have shown raw error text, so I fixed that too.
 
+**Developer:** There is a bug. When I update several fields, the log does not show all of them.
+
+**Claude:** When an employee moved to another country and the amount stayed the same, the log left out the salary, although its currency had changed. It now records it. The form also asks for the amount again when the currency changes, so an old figure cannot be kept by mistake.
+
 # Decisions so far
 
 | Topic | Claude suggested | Developer decided |

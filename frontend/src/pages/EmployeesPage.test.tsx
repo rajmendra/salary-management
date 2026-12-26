@@ -65,5 +65,5 @@ test('adds an employee, showing server errors beside the field first', async () 
   await user.click(within(dialog).getByRole('button', { name: 'Add employee' }))
 
   expect(await screen.findByRole('heading', { name: 'Asha Rao' })).toBeInTheDocument()
-  expect(api.sent('POST /employees')[0].body).toMatchObject({ employee: { full_name: 'Asha Rao', country_id: '1', salary: '1200000', hired_on: '2024-03-01' } })
+  expect(api.sent('POST /employees')[0].body).toMatchObject({ employee: { full_name: 'Asha Rao', country_id: 1, salary: '1200000', hired_on: '2024-03-01' } })
 })

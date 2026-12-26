@@ -21,13 +21,18 @@ test('deletes only after confirmation', async () => {
   expect(api.sent('GET /employees/7')).toHaveLength(1)
 })
 
-test('warns that the salary needs a new amount when the currency changes', async () => {
+test('asks for the salary again when the currency changes, and restores it on the way back', async () => {
   fakeApi({ 'PATCH /employees/7': () => ({ body: { employee: EMPLOYEE } }) })
   const user = renderApp('/employees/7')
   await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(screen.getByRole('combobox', { name: /Country/ }))
   await user.click(await screen.findByRole('option', { name: 'United States' }))
   expect(screen.getByText('Was in INR. Enter the amount in USD.')).toBeInTheDocument()
+  expect(screen.getByLabelText(/Annual salary/)).toHaveValue(null)
+
+  await user.click(screen.getByRole('combobox', { name: /Country/ }))
+  await user.click(await screen.findByRole('option', { name: 'India' }))
+  expect(screen.getByLabelText(/Annual salary/)).toHaveValue(1200000)
 })
 
 test('explains when the employee does not exist', async () => {

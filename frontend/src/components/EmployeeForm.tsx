@@ -44,6 +44,12 @@ export function EmployeeForm({ employee, onClose, onSaved }: Props) {
     const messages = fields[errorKey]
     return { value: String(input[name]), error: Boolean(messages), helperText: messages?.join(', '), required: true }
   }
+  // An amount means something else in another currency, so it has to be entered again.
+  function changeCountry(value: string) {
+    const next = reference?.countries.find(({ id }) => id === Number(value))?.currency_code
+    const salary = next === employee?.currency ? employee!.salary : ''
+    setInput((current) => ({ ...current, country_id: Number(value), ...(currency && next !== currency ? { salary } : {}) }))
+  }
   const set = (name: keyof EmployeeInput) => (value: string) => setInput((current) => ({ ...current, [name]: value }))
 
   function submit(event: FormEvent) {
@@ -63,7 +69,7 @@ export function EmployeeForm({ employee, onClose, onSaved }: Props) {
         <DialogContent sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: '1fr 1fr' }, pt: '8px !important' }}>
           <TextField label="Full name" {...field('full_name')} onChange={(e) => set('full_name')(e.target.value)} />
           <TextField label="Email" type="email" {...field('email')} onChange={(e) => set('email')(e.target.value)} />
-          <SelectField label="Country" {...field('country_id', 'country')} choices={optionChoices(reference?.countries)} onChange={set('country_id')} />
+          <SelectField label="Country" {...field('country_id', 'country')} choices={optionChoices(reference?.countries)} onChange={changeCountry} />
           <TextField
             label="Annual salary" type="number" {...field('salary')} onChange={(e) => set('salary')(e.target.value)}
             helperText={fields.salary?.join(', ') ?? (currencyChanged ? `Was in ${employee.currency}. Enter the amount in ${currency}.` : 'Before tax')}

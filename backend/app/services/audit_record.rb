@@ -24,9 +24,12 @@ class AuditRecord
     fields = changes.slice(*FIELDS)
     return if fields.empty?
 
-    countries = fields["country_id"] || [ employee.country_id ] * 2
+    currencies = (fields["country_id"] || [ employee.country_id ] * 2).map { |id| @currencies[id] }
+    # The same number in another currency is a different salary.
+    fields["salary"] ||= [ employee.salary ] * 2 if currencies.uniq.many?
+
     {
-      currencies: countries.map { |id| @currencies[id] },
+      currencies:,
       changes: fields.to_h { |field, (from, to)| [ in_words(field, from).first, [ in_words(field, from).last, in_words(field, to).last ] ] }
     }
   end
