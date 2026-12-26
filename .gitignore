@@ -2,7 +2,12 @@
 !.env.example
 *.key
 .DS_Store
+.bundle/
 node_modules/
 coverage/
-log/*
-tmp/*
+dist/
+backend/log/*
+backend/tmp/*
+!backend/log/.keep
+!backend/tmp/.keep
+!backend/tmp/pids
